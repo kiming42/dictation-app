@@ -1,5 +1,5 @@
 // ==========================================
-// 📱 主應用程式模組 (V28)
+// 📱 主應用程式模組 (V30)
 // ==========================================
 const PLAY_SETTINGS_STORAGE_KEY = 'dictation_play_settings_v26';
 const UI_PREFS_STORAGE_KEY = 'dictation_ui_prefs_v25';
@@ -12,9 +12,10 @@ let currentPlayingIndex = 0;
 
 let homeLangFilter = 'all'; // 'all' | 'zh' | 'en' | 'archived'
 let isKaiFontEnabled = false;
-let textDisplayMode = 'show'; // 'show' | 'hint' | 'hide'
+let textDisplayMode = 'show'; // 'show' | 'hint' | 'meaning' | 'hide'
 let isShuffleMode = false;
 let isPronounceEditMode = false;
+let isTrapEditMode = false;
 
 let isGradingMode = false;
 let gradingResults = {};
@@ -23,6 +24,12 @@ let pinResolve = null;
 let currentPinBuffer = '';
 let confirmResolve = null;
 let promptResolve = null;
+
+// 相容舊版 ocr.js 中的 isTextHidden 參照
+Object.defineProperty(window, 'isTextHidden', {
+  get: () => textDisplayMode === 'hide',
+  configurable: true
+});
 
 const PLAY_ICON_SVG = '<svg class="icon icon-lg" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor" stroke="none"/></svg>';
 const PAUSE_ICON_SVG = '<svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/></svg>';
@@ -39,7 +46,6 @@ function persistDictations() {
   localStorage.setItem('dictations', JSON.stringify(dictations));
 }
 
-// 註冊實體 Service Worker (支援 PWA 與離線快取)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -241,7 +247,7 @@ async function checkUrlImport() {
     if (parts.length >= 3) {
       const ok = await showConfirm('收到分享默書', `「${parts[0]}」\n\n是否要匯入到你的清單中？`, '立即匯入');
       if (ok) {
-        dictations.unshift({ id: Date.now(), title: parts[0], lang: parts[1], content: parts.slice(2).join('|||'), mistakes: [], archived: false, pronunciationMap: {} });
+        dictations.unshift({ id: Date.now(), title: parts[0], lang: parts[1], content: parts.slice(2).join('|||'), mistakes: [], archived: false, pronunciationMap: {}, meaningMap: {}, trapMap: {} });
         persistDictations();
         showToast('✅ 成功匯入默書');
         renderList();
@@ -259,7 +265,7 @@ async function checkAndShowSettings() {
   }
 }
 
-// ===== 頁面切換與首頁清單（含封存分類） =====
+// ===== 頁面切換與首頁清單 =====
 function showPage(pageId) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
@@ -358,7 +364,7 @@ function renderList() {
   });
 }
 
-// ===== 默書詳情、三段遮蓋、亂序、多音字、筆順、Phonics 與批改 =====
+// ===== 默書詳情頁 =====
 function openDetailScreen(id) {
   currentDictation = dictations.find(d => String(d.id) === String(id));
   if (!currentDictation) { showToast('⚠️ 找不到這份默書紀錄'); return; }
@@ -370,6 +376,8 @@ function openDetailScreen(id) {
   isShuffleMode = false;
   isGradingMode = false;
   isPronounceEditMode = false;
+  isTrapEditMode = false;
+  textDisplayMode = 'show';
   gradingResults = {};
   clearAllPeekTimers();
 
@@ -390,12 +398,18 @@ function updateDetailUI(scrollActiveIntoView = false) {
   const mistakeSet = new Set(currentDictation.mistakes || []);
   const histMistakes = getHistoricalMistakeIndices(currentDictation);
   const pMap = currentDictation.pronunciationMap || {};
+  const isEnglishDoc = (currentDictation.lang === 'en') || sentences.some(s => /[A-Za-z]{2,}/.test(s));
 
   document.getElementById('selectedCountBadge').innerText = `${activeSentenceIndices.length}/${sentences.length}`;
   document.getElementById('shuffleToggleBtn').classList.toggle('active-chip', isShuffleMode);
   document.getElementById('gradeModeBtn').classList.toggle('active-chip', isGradingMode);
   document.getElementById('pronounceModeBtn').classList.toggle('active-chip', isPronounceEditMode);
+  document.getElementById('trapModeBtn').classList.toggle('active-chip', isTrapEditMode);
   document.getElementById('archiveMenuLabel').innerText = currentDictation.archived ? '取消封存' : '封存默書';
+
+  // 英文專屬按鈕：串字測驗 & 中文解釋
+  document.getElementById('spellingTestBtn').style.display = isEnglishDoc ? 'inline-flex' : 'none';
+  document.getElementById('meaningManageBtn').style.display = isEnglishDoc ? 'inline-flex' : 'none';
 
   const histBtn = document.getElementById('historyMistakesBtn');
   if (histMistakes.length > 0 && !isGradingMode) {
@@ -405,15 +419,18 @@ function updateDetailUI(scrollActiveIntoView = false) {
     histBtn.style.display = 'none';
   }
 
-  // 三段文字遮蓋按鈕狀態
+  // 四段文字遮蓋按鈕狀態
   const dispBtn = document.getElementById('displayModeBtn');
   const dispLabel = document.getElementById('displayModeLabel');
-  dispBtn.classList.remove('active-chip', 'hint-chip');
+  dispBtn.classList.remove('active-chip', 'hint-chip', 'meaning-chip');
   if (textDisplayMode === 'show') {
     dispLabel.innerText = '👁 全顯示';
   } else if (textDisplayMode === 'hint') {
     dispLabel.innerText = '🌫️ 半遮蓋';
     dispBtn.classList.add('hint-chip');
+  } else if (textDisplayMode === 'meaning') {
+    dispLabel.innerText = '🇭🇰 睇中文默英文';
+    dispBtn.classList.add('meaning-chip');
   } else {
     dispLabel.innerText = '🙈 全隱藏';
     dispBtn.classList.add('active-chip');
@@ -421,14 +438,15 @@ function updateDetailUI(scrollActiveIntoView = false) {
 
   document.getElementById('gradingBanner').style.display = isGradingMode ? 'block' : 'none';
   document.getElementById('pronounceBanner').style.display = isPronounceEditMode ? 'flex' : 'none';
+  document.getElementById('trapBanner').style.display = isTrapEditMode ? 'flex' : 'none';
   document.getElementById('floatingPlayerDock').style.display = isGradingMode ? 'none' : 'block';
 
   document.getElementById('contentListHeading').innerText = isGradingMode
     ? '逐項核對批改'
-    : (isPronounceEditMode ? '點選句子設定發音' : (isShuffleMode ? '默書內容（🔀 亂序中）' : '默書內容'));
+    : (isTrapEditMode ? '點選句子標記紅字重點' : (isPronounceEditMode ? '點選句子設定發音' : (isShuffleMode ? '默書內容（🔀 亂序中）' : '默書內容')));
   document.getElementById('contentListHint').innerText = isGradingMode
     ? '點 ✓ 正確 · 點 ✗ 錯字'
-    : (textDisplayMode === 'hint' ? '輕點字面可偷睇 2 秒' : '輕點發聲 · ✍️筆順 · 🔤Phonics');
+    : (textDisplayMode === 'hint' ? '輕點字面可偷睇 2 秒' : (textDisplayMode === 'meaning' ? '睇中文默寫英文 · 點 👁 偷睇' : '輕點發聲 · ✍️筆順 · 🔤Phonics'));
 
   const voiceSelect = document.getElementById('voiceAccent');
   const accentText = voiceSelect.options[voiceSelect.selectedIndex]?.text.split(' ')[0] || '預設';
@@ -447,35 +465,41 @@ function updateDetailUI(scrollActiveIntoView = false) {
     const sText = sentences[realIdx];
     if (sText === undefined) return;
 
-    const isActive = (!isGradingMode && !isPronounceEditMode && activePos === currentPlayingIndex);
+    const isActive = (!isGradingMode && !isPronounceEditMode && !isTrapEditMode && activePos === currentPlayingIndex);
     const grade = gradingResults[realIdx];
     const isHistMistake = mistakeSet.has(sText);
     const hasCustomPronounce = Boolean(pMap[sText]);
     const hasChinese = /[\u4e00-\u9fff]/.test(sText);
     const hasEnglish = /[A-Za-z]{2,}/.test(sText);
+    const meaning = getSentenceMeaning(sText);
 
     const extraClass = isGradingMode
       ? (grade === 'correct' ? 'grade-ok' : (grade === 'wrong' ? 'grade-wrong' : ''))
       : (isActive ? 'active' : '');
 
-    // 文字顯示處理（全顯示 / 半遮蓋 / 全隱藏）
     let textInnerHtml = '';
     let textClass = 'sentence-text';
     let textClickAttr = '';
 
-    if (textDisplayMode === 'hide' && !isGradingMode && !isPronounceEditMode) {
+    if (textDisplayMode === 'hide' && !isGradingMode && !isPronounceEditMode && !isTrapEditMode) {
       textInnerHtml = escapeXml(sText);
       textClass += ' blur-text';
-    } else if (textDisplayMode === 'hint' && !isGradingMode && !isPronounceEditMode) {
-      textInnerHtml = buildHintMaskedHtml(sText, realIdx);
+    } else if (textDisplayMode === 'meaning' && !isGradingMode && !isPronounceEditMode && !isTrapEditMode) {
+      const zhLine = meaning
+        ? `<div class="meaning-primary-prompt">${escapeXml(meaning)}</div>`
+        : `<div class="meaning-primary-prompt empty">（未設中文解釋 · 請先按「🌐 中文解釋」）</div>`;
+      textInnerHtml = `${zhLine}<div class="meaning-hidden-en" id="meaning-en-slot-${activePos}" onclick="event.stopPropagation(); peekMeaningModeEnglish(${activePos}, ${realIdx})">點擊 👁 偷睇英文 (2秒)</div>`;
+    } else if (textDisplayMode === 'hint' && !isGradingMode && !isPronounceEditMode && !isTrapEditMode) {
+      const meaningSub = meaning ? `<div class="sentence-meaning-sub">${escapeXml(meaning)}</div>` : '';
+      textInnerHtml = `<span id="sentence-text-${activePos}">${buildHintMaskedHtml(sText, realIdx)}</span>${meaningSub}`;
       textClickAttr = `onclick="event.stopPropagation(); peekSentenceHint(${activePos}, ${realIdx})" title="點此偷睇 2 秒"`;
     } else {
       const mistakeTag = isHistMistake ? '<span class="mistake-dot-tag">曾錯</span>' : '';
       const pronTag = hasCustomPronounce ? `<span class="pronounce-dot-tag" onclick="event.stopPropagation(); openPronounceModal(${realIdx})">🗣️ 讀「${escapeXml(pMap[sText])}」</span>` : '';
-      textInnerHtml = `${escapeXml(sText)}${mistakeTag}${pronTag}`;
+      const meaningSub = meaning ? `<div class="sentence-meaning-sub">${escapeXml(meaning)}</div>` : '';
+      textInnerHtml = `${renderTextWithTraps(sText)}${mistakeTag}${pronTag}${meaningSub}`;
     }
 
-    // 右側按鈕區
     let rightControls = '';
     if (isGradingMode) {
       rightControls = `
@@ -483,13 +507,17 @@ function updateDetailUI(scrollActiveIntoView = false) {
           <button class="grade-btn ok ${grade === 'correct' ? 'selected' : ''}" onclick="event.stopPropagation(); markSentenceGrade(${realIdx}, 'correct')">✓</button>
           <button class="grade-btn wrong ${grade === 'wrong' ? 'selected' : ''}" onclick="event.stopPropagation(); markSentenceGrade(${realIdx}, 'wrong')">✗</button>
         </div>`;
+    } else if (isTrapEditMode) {
+      const trapCount = getSentenceTrapIndices(sText).length;
+      rightControls = `<button class="btn ${trapCount > 0 ? 'btn-danger' : 'btn-soft-primary'} btn-sm" onclick="event.stopPropagation(); openTrapModal(${realIdx})">${trapCount > 0 ? `🖍️ 已標(${trapCount})` : '🖍️ 標記'}</button>`;
     } else if (isPronounceEditMode) {
-      rightControls = `
-        <button class="btn btn-soft-primary btn-sm" onclick="event.stopPropagation(); openPronounceModal(${realIdx})">🗣️ 修正</button>`;
+      rightControls = `<button class="btn btn-soft-primary btn-sm" onclick="event.stopPropagation(); openPronounceModal(${realIdx})">🗣️ 修正</button>`;
     } else {
       const peekBtn = (textDisplayMode === 'hint')
         ? `<button class="mini-audio-btn" onclick="event.stopPropagation(); peekSentenceHint(${activePos}, ${realIdx})" title="偷睇 2 秒">👁</button>`
-        : '';
+        : (textDisplayMode === 'meaning'
+          ? `<button class="mini-audio-btn" onclick="event.stopPropagation(); peekMeaningModeEnglish(${activePos}, ${realIdx})" title="偷睇英文 2 秒">👁</button>`
+          : '');
       const strokeBtn = (hasChinese && textDisplayMode === 'show')
         ? `<button class="mini-audio-btn" onclick="event.stopPropagation(); openStrokeModal(getSentences(currentDictation.content)[${realIdx}])" title="查筆順與描紅">✍️</button>`
         : '';
@@ -509,7 +537,7 @@ function updateDetailUI(scrollActiveIntoView = false) {
     container.innerHTML += `
       <div class="sentence-card ${extraClass}" id="sentence-card-${activePos}" onclick="handleSentenceCardClick(${activePos}, ${realIdx})">
         <div class="sentence-num">${activePos + 1}</div>
-        <div class="${textClass}" id="sentence-text-${activePos}" ${textClickAttr}>${textInnerHtml}</div>
+        <div class="${textClass}" ${textClickAttr}>${textInnerHtml}</div>
         ${rightControls}
       </div>`;
   });
@@ -522,14 +550,12 @@ function updateDetailUI(scrollActiveIntoView = false) {
 }
 
 function handleSentenceCardClick(activePos, realIdx) {
-  if (isPronounceEditMode) {
-    openPronounceModal(realIdx);
-    return;
-  }
+  if (isTrapEditMode) { openTrapModal(realIdx); return; }
+  if (isPronounceEditMode) { openPronounceModal(realIdx); return; }
   selectSentenceToPlay(activePos);
 }
 
-// 🌫️ 三段循環：全顯示 -> 半遮蓋 -> 全隱藏 -> (家長解鎖) -> 全顯示
+// 🌫️ 四段遮蓋循環：全顯示 -> 半遮蓋 -> (如有中文解釋) 睇中文默英文 -> 全隱藏 -> 家長解鎖
 async function cycleTextDisplayMode() {
   clearAllPeekTimers();
   if (textDisplayMode === 'show') {
@@ -537,6 +563,14 @@ async function cycleTextDisplayMode() {
     resetHintMaskSeed();
     showToast('🌫️ 半遮蓋提示模式（輕點字面可偷睇 2 秒）');
   } else if (textDisplayMode === 'hint') {
+    if (hasAnyMeaningForCurrent()) {
+      textDisplayMode = 'meaning';
+      showToast('🇭🇰 睇中文默英文模式（點 👁 可偷睇 2 秒）');
+    } else {
+      textDisplayMode = 'hide';
+      showToast('🙈 已全部隱藏答案');
+    }
+  } else if (textDisplayMode === 'meaning') {
     textDisplayMode = 'hide';
     showToast('🙈 已全部隱藏答案');
   } else {
@@ -550,10 +584,25 @@ async function cycleTextDisplayMode() {
   updateDetailUI();
 }
 
+async function toggleTrapEditMode() {
+  if (!isTrapEditMode) {
+    if (textDisplayMode === 'hide' && !(await verifyParentPin('標記易錯陷阱字'))) return;
+    if (isGradingMode) isGradingMode = false;
+    if (isPronounceEditMode) isPronounceEditMode = false;
+    if (isPlayingAuto) togglePlayPause();
+    isTrapEditMode = true;
+    showToast('🖍️ 點選任何一句即可標記紅字重點');
+  } else {
+    isTrapEditMode = false;
+  }
+  updateDetailUI();
+}
+
 async function togglePronounceEditMode() {
   if (!isPronounceEditMode) {
     if (textDisplayMode === 'hide' && !(await verifyParentPin('設定多音字發音'))) return;
     if (isGradingMode) isGradingMode = false;
+    if (isTrapEditMode) isTrapEditMode = false;
     if (isPlayingAuto) togglePlayPause();
     isPronounceEditMode = true;
     showToast('🗣️ 點選任何一句即可修改發音');
@@ -598,6 +647,7 @@ async function toggleGradingMode() {
       textDisplayMode = 'show';
     }
     if (isPronounceEditMode) isPronounceEditMode = false;
+    if (isTrapEditMode) isTrapEditMode = false;
     if (isPlayingAuto) togglePlayPause();
     stopAudio();
     isGradingMode = true;
@@ -785,6 +835,7 @@ function openFocusMode() {
   if (!currentDictation || activeSentenceIndices.length === 0) return;
   if (isGradingMode) isGradingMode = false;
   if (isPronounceEditMode) isPronounceEditMode = false;
+  if (isTrapEditMode) isTrapEditMode = false;
   if (isPlayingAuto) { isPlayingAuto = false; stopAudio(); updatePlayBtnUI(false); }
   unlockAudioEngine();
   requestWakeLock();
@@ -954,7 +1005,7 @@ function saveDictation() {
       dictations[index] = { ...dictations[index], id: parseInt(id), title, lang, content };
     }
   } else {
-    dictations.unshift({ id: Date.now(), title, lang, content, mistakes: [], archived: false, pronunciationMap: {} });
+    dictations.unshift({ id: Date.now(), title, lang, content, mistakes: [], archived: false, pronunciationMap: {}, meaningMap: {}, trapMap: {} });
   }
 
   persistDictations();
