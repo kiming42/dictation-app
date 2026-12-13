@@ -2,21 +2,22 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="color-scheme" content="light">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
   
-  <title>默書小助手 V24</title>
+  <title>默書小助手 V25</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="默書助手">
-  <meta name="theme-color" content="#0066ff">
+  <meta name="theme-color" content="#F5F6FA">
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3364/3364024.png">
   <link rel="manifest" href="manifest.json">
   
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
@@ -24,189 +25,1029 @@
 
   <style>
     :root {
-      --primary: #0066ff;
-      --primary-light: #e6f0ff;
-      --success: #28a745;
-      --danger: #dc3545;
-      --secondary: #6c757d;
-      --bg: #f4f6f9;
-      --card-bg: #ffffff;
-      --text: #212529;
-      --text-muted: #6c757d;
-      --border: #e9ecef;
+      --primary: #007AFF;
+      --primary-grad: linear-gradient(135deg, #007AFF 0%, #4F46E5 100%);
+      --primary-soft: rgba(0, 122, 255, 0.1);
+      --success: #34C759;
+      --success-soft: rgba(52, 199, 89, 0.12);
+      --warning: #FF9F0A;
+      --warning-soft: rgba(255, 159, 10, 0.14);
+      --danger: #FF3B30;
+      --danger-soft: rgba(255, 59, 48, 0.12);
+
+      --bg: #F5F6FA;
+      --card-bg: #FFFFFF;
+      --surface-subtle: #EFF1F6;
+      --header-bg: rgba(245, 246, 250, 0.82);
+      --dock-bg: rgba(255, 255, 255, 0.88);
+      --input-bg: #F7F8FA;
+      --input-border: #E2E6EF;
+      --text: #1C1C1E;
+      --text-secondary: #48484A;
+      --text-muted: #8E8E93;
+      --border: rgba(15, 23, 42, 0.07);
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-dock: 0 12px 36px rgba(15, 23, 42, 0.14);
+
+      --zh-badge-bg: #E7F7F0;
+      --zh-badge-text: #0D8A62;
+      --en-badge-bg: #EEF2FF;
+      --en-badge-text: #4338CA;
     }
 
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
+    body[data-theme="warm"] {
+      --bg: #F7F3EA;
+      --card-bg: #FFFDF8;
+      --surface-subtle: #EFE9DC;
+      --header-bg: rgba(247, 243, 234, 0.85);
+      --dock-bg: rgba(255, 253, 248, 0.92);
+      --input-bg: #FAF7F0;
+      --input-border: #E4DCCB;
+      --text: #2C2720;
+      --text-secondary: #544D43;
+      --text-muted: #8B8275;
+      --border: rgba(74, 61, 43, 0.09);
+      --primary: #2563EB;
+      --primary-grad: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #000000;
+      --card-bg: #1C1C1E;
+      --surface-subtle: #2C2C2E;
+      --header-bg: rgba(18, 18, 20, 0.82);
+      --dock-bg: rgba(28, 28, 30, 0.9);
+      --input-bg: #2C2C2E;
+      --input-border: #3A3A3C;
+      --text: #F2F2F7;
+      --text-secondary: #D1D1D6;
+      --text-muted: #8E8E93;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
+      --shadow-dock: 0 12px 40px rgba(0, 0, 0, 0.65);
+      --primary: #0A84FF;
+      --primary-grad: linear-gradient(135deg, #0A84FF 0%, #5E5CE6 100%);
+      --primary-soft: rgba(10, 132, 255, 0.18);
+      --zh-badge-bg: rgba(16, 185, 129, 0.18);
+      --zh-badge-text: #34D399;
+      --en-badge-bg: rgba(99, 102, 241, 0.22);
+      --en-badge-text: #A5B4FC;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
       padding: 0;
+      background: var(--bg);
       color: var(--text);
-      -webkit-tap-highlight-color: transparent;
-      user-select: none; 
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
+    svg.icon {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    svg.icon-sm { width: 16px; height: 16px; }
+    svg.icon-lg { width: 24px; height: 24px; }
+
+    /* ===== 頂部毛玻璃導航列 ===== */
     .app-header {
       position: sticky;
       top: 0;
       z-index: 100;
-      background: #ffffff;
+      background: var(--header-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 12px 16px;
+      padding-top: max(12px, env(safe-area-inset-top));
       border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin: -16px -16px 16px -16px;
     }
     .app-header h1, .app-header h2 {
       font-size: 18px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       margin: 0;
       text-align: center;
       flex: 1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: var(--text);
     }
     .header-btn {
-      background: none;
+      background: transparent;
       border: none;
-      font-size: 20px;
       cursor: pointer;
-      padding: 6px 10px;
-      color: #333;
+      width: 38px;
+      height: 38px;
+      color: var(--text);
       border-radius: 50%;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.15s ease, transform 0.12s ease;
+      font-size: 16px;
     }
-    .header-btn:active { background: #eee; }
+    .header-btn:active { background: var(--surface-subtle); transform: scale(0.92); }
+    .header-text-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 16px;
+      font-weight: 600;
+      padding: 6px 10px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .header-text-btn:active { background: var(--primary-soft); }
 
-    .page { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
-    .page.active { display: block; }
+    .page {
+      display: none;
+      padding: 16px;
+      max-width: 620px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+    .page.active { display: block; animation: pageFade 0.2s ease; }
+    @keyframes pageFade { from { opacity: 0.4; } to { opacity: 1; } }
+
     .card {
       background: var(--card-bg);
       padding: 18px;
-      border-radius: 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border-radius: 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
       margin-bottom: 16px;
     }
 
+    /* ===== 按鈕系統 ===== */
     button.btn {
-      padding: 12px 18px;
+      padding: 13px 18px;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       color: white;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: opacity 0.2s;
+      gap: 7px;
+      transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
     }
-    button.btn:active { opacity: 0.8; }
-    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--primary) !important; color: white !important; }
-    .btn-success { background: var(--success) !important; color: white !important; }
-    .btn-danger { background: var(--danger) !important; color: white !important; }
-    .btn-secondary { background: #e9ecef !important; color: #495057 !important; border: 1px solid #ced4da !important; }
-    .btn-outline { background: transparent !important; border: 1.5px solid var(--primary) !important; color: var(--primary) !important; }
-    .btn-outline-success { background: transparent !important; border: 1.5px solid var(--success) !important; color: var(--success) !important; }
-    .btn-outline-info { background: transparent !important; border: 1.5px solid #17a2b8 !important; color: #17a2b8 !important; }
-    .btn-block { width: 100%; }
-    .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+    button.btn:active { transform: scale(0.97); opacity: 0.9; }
+    button.btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
 
-    label { font-weight: 600; font-size: 14px; margin-top: 10px; display: block; color: #495057; }
-    
+    .btn-primary {
+      background: var(--primary-grad) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.28);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #34C759 0%, #10B981 100%) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.24);
+    }
+    .btn-danger {
+      background: var(--danger) !important;
+      color: #ffffff !important;
+    }
+    .btn-secondary {
+      background: var(--surface-subtle) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border) !important;
+    }
+    .btn-soft-primary {
+      background: var(--primary-soft) !important;
+      color: var(--primary) !important;
+    }
+    .btn-outline {
+      background: var(--card-bg) !important;
+      border: 1.5px solid var(--border) !important;
+      color: var(--text) !important;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-outline-primary {
+      background: var(--card-bg) !important;
+      border: 1.5px solid rgba(0, 122, 255, 0.35) !important;
+      color: var(--primary) !important;
+    }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+
+    /* ===== 表單元素 ===== */
+    label {
+      font-weight: 600;
+      font-size: 13px;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      display: block;
+      color: var(--text-secondary);
+    }
     input[type="text"], input[type="password"], select, textarea {
       width: 100%;
-      padding: 12px;
-      margin-top: 6px;
-      margin-bottom: 12px;
-      border: 1.5px solid #ced4da !important;
-      border-radius: 10px !important;
+      padding: 12px 14px;
+      margin: 0 0 12px 0;
+      border: 1.5px solid var(--input-border) !important;
+      border-radius: 14px !important;
       font-size: 16px !important;
-      color: #000000 !important;
-      background-color: #ffffff !important;
+      color: var(--text) !important;
+      background-color: var(--input-bg) !important;
       box-sizing: border-box;
-      user-select: text; 
+      user-select: text;
+      font-family: inherit;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary) !important; outline: none; }
-    textarea::placeholder, input::placeholder { color: #888888 !important; opacity: 1 !important; }
-    
-    textarea#editContent { height: 210px; min-height: 180px; resize: vertical; line-height: 1.65; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      outline: none;
+    }
+    textarea::placeholder, input::placeholder { color: var(--text-muted) !important; opacity: 1 !important; }
+    textarea#editContent { height: 220px; min-height: 180px; resize: vertical; line-height: 1.7; }
 
     .row { display: flex; gap: 10px; }
     .row > div, .row > button { flex: 1; }
     .tools-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 
-    .dictation-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #fff; border-radius: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); border: 1px solid var(--border); }
-    .dictation-item-title { font-size: 17px; font-weight: 700; color: #111; cursor: pointer; flex: 1; }
-    .dictation-item-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    /* ===== 首頁：搜尋 + 科目篩選 + 卡片 + FAB ===== */
+    .home-hero-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-box input {
+      margin: 0 !important;
+      padding: 11px 14px 11px 40px !important;
+      border-radius: 14px !important;
+      background: var(--card-bg) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--shadow-sm);
+      font-size: 15px !important;
+    }
+    .segmented-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-subtle);
+      padding: 4px;
+      border-radius: 13px;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .seg-btn.active {
+      background: var(--card-bg);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
 
-    .play-controls-bar { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 15px 0 20px 0; }
-    .btn-circle { width: 52px; height: 52px; border-radius: 50%; border: none; background: #e9ecef; color: #333; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; }
-    .btn-circle-main { width: 68px; height: 68px; background: var(--primary); color: white; font-size: 26px; box-shadow: 0 4px 12px rgba(0, 102, 255, 0.35); }
-    .btn-circle-main.playing { background: #ffaa00; box-shadow: 0 4px 12px rgba(255, 170, 0, 0.35); }
+    #home-screen { padding-bottom: 96px; }
+    .dictation-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      background: var(--card-bg);
+      border-radius: 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .dictation-item:active { transform: scale(0.985); }
+    .dictation-item-main { flex: 1; min-width: 0; }
+    .dictation-item-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dictation-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .lang-pill.zh { background: var(--zh-badge-bg); color: var(--zh-badge-text); }
+    .lang-pill.en { background: var(--en-badge-bg); color: var(--en-badge-text); }
+    .dictation-count { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .chevron-muted { color: var(--text-muted); opacity: 0.6; }
 
-    .mode-pill-btn { background: #28a745; color: white; border-radius: 30px; padding: 10px 20px; display: inline-flex; align-items: center; gap: 10px; font-weight: bold; font-size: 15px; cursor: pointer; box-shadow: 0 2px 6px rgba(40,167,69,0.25); }
-    .mode-pill-badge { background: rgba(255,255,255,0.25); padding: 2px 8px; border-radius: 12px; font-size: 13px; }
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+      color: var(--text-muted);
+    }
+    .empty-state-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px auto;
+      border-radius: 20px;
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+    .empty-state h3 { margin: 0 0 6px 0; font-size: 17px; color: var(--text); }
+    .empty-state p { margin: 0; font-size: 14px; line-height: 1.5; }
 
-    .settings-summary-card { background: #f8f9fa; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border: 1px solid #ebedf0; margin-bottom: 20px; }
-    .settings-summary-title { font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .settings-summary-tag { background: #ffe8cc; color: #d97706; font-size: 11px; padding: 2px 6px; border-radius: 6px; font-weight: normal; }
+    /* 懸浮新增按鈕 FAB */
+    .fab-btn {
+      position: fixed;
+      right: max(20px, calc(50% - 290px));
+      bottom: max(24px, env(safe-area-inset-bottom));
+      z-index: 90;
+      height: 56px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary-grad);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 122, 255, 0.38);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .fab-btn:active { transform: scale(0.94); }
+
+    /* ===== 詳情與播放頁 ===== */
+    #detail-screen { padding-bottom: 165px; }
+
+    .detail-toolbar-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .pill-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
+    }
+    .pill-chip:active { transform: scale(0.96); }
+    .pill-chip.primary-chip {
+      background: var(--primary-soft);
+      border-color: rgba(0, 122, 255, 0.25);
+      color: var(--primary);
+    }
+    .pill-chip.active-chip {
+      background: var(--text);
+      color: var(--card-bg);
+      border-color: transparent;
+    }
+    .pill-badge {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .settings-summary-card {
+      background: var(--card-bg);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+      transition: transform 0.14s ease;
+    }
+    .settings-summary-card:active { transform: scale(0.985); }
+    .settings-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .settings-summary-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .settings-summary-tag {
+      background: var(--warning-soft);
+      color: #C77700;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    body[data-theme="dark"] .settings-summary-tag { color: #FFB340; }
     .settings-summary-sub { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
 
+    .section-heading-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+    .section-heading-row h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
     .sentence-card-list { display: flex; flex-direction: column; gap: 10px; }
-    .sentence-card { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 14px; cursor: pointer; transition: all 0.2s; }
-    .sentence-num { color: #8c98a4; font-size: 16px; font-weight: bold; min-width: 24px; margin-top: 2px; }
-    .sentence-text { flex: 1; font-size: 17px; line-height: 1.5; font-weight: 500; white-space: pre-wrap; word-break: break-word; }
-    .sentence-audio-btn { color: #8c98a4; font-size: 18px; margin-top: 2px; }
-    
-    .sentence-card.active { background: var(--primary); color: #ffffff; border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,102,255,0.25); }
-    .sentence-card.active .sentence-num, .sentence-card.active .sentence-text, .sentence-card.active .sentence-audio-btn { color: #ffffff; }
+    .sentence-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+    .sentence-card:active { transform: scale(0.99); }
+    .sentence-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .sentence-text {
+      flex: 1;
+      font-size: 17px;
+      line-height: 1.6;
+      font-weight: 500;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      transition: filter 0.2s ease;
+    }
+    .font-kai .sentence-text {
+      font-family: "BiauKai", "DFKai-SB", "Kaiti TC", "STKaiti", "AR PL UKai HK", serif;
+      font-size: 20px;
+      letter-spacing: 0.06em;
+    }
+    .sentence-card-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mini-audio-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: transform 0.12s ease;
+    }
+    .mini-audio-btn:active { transform: scale(0.88); }
 
-    .selection-header-tools { display: flex; align-items: center; gap: 15px; font-size: 14px; margin: 10px 0 16px 0; color: var(--primary); font-weight: 600; }
-    .selection-header-tools span { cursor: pointer; }
-    
-    .select-item-card { background: #ffffff; border-bottom: 1px solid #f0f0f0; padding: 14px 8px; display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
-    .select-num-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; flex-shrink: 0; }
-    .select-item-card input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; margin-top: 3px; }
+    .sentence-card.active {
+      background: var(--primary-grad);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 8px 22px rgba(0, 122, 255, 0.28);
+    }
+    .sentence-card.active .sentence-num {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .sentence-card.active .sentence-text { color: #ffffff; }
+    .sentence-card.active .mini-audio-btn {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
 
-    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+    .blur-text { filter: blur(11px); opacity: 0.65; user-select: none; pointer-events: none; }
+
+    /* ===== 底部懸浮毛玻璃播放列 ===== */
+    .floating-player-dock {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 588px;
+      z-index: 95;
+      background: var(--dock-bg);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 12px 16px 14px 16px;
+      box-shadow: var(--shadow-dock);
+    }
+    .dock-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 20px;
+      margin-bottom: 6px;
+    }
+    #playStatus {
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .countdown-track {
+      display: none;
+      width: 100%;
+      height: 5px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .countdown-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--primary-grad);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+    .dock-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+    .btn-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-subtle);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-circle:active { transform: scale(0.9); }
+    .btn-circle-soft {
+      width: 40px;
+      height: 40px;
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .btn-circle-slow {
+      width: 40px;
+      height: 40px;
+      background: var(--warning-soft);
+      color: #B26800;
+      font-size: 16px;
+    }
+    body[data-theme="dark"] .btn-circle-slow { color: #FFB340; }
+    .btn-circle-main {
+      width: 60px;
+      height: 60px;
+      background: var(--primary-grad);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(0, 122, 255, 0.38);
+    }
+    .btn-circle-main.playing {
+      background: linear-gradient(135deg, #FF9F0A 0%, #FF6B00 100%);
+      box-shadow: 0 8px 20px rgba(255, 149, 0, 0.36);
+    }
+
+    /* ===== 下拉選單 ===== */
+    .dropdown-menu {
+      position: absolute;
+      right: 16px;
+      top: 56px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      z-index: 200;
+      overflow: hidden;
+      min-width: 175px;
+      padding: 6px;
+    }
+    .dropdown-menu.active { display: flex; animation: menuPop 0.16s ease; }
+    @keyframes menuPop { from { opacity: 0; transform: translateY(-6px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .dropdown-item {
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .dropdown-item:active { background: var(--surface-subtle); }
+
+    /* ===== 句子勾選頁面 ===== */
+    .selection-header-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px 0;
+      flex-wrap: wrap;
+    }
+    .select-item-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .select-num-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .select-item-card input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* ===== Modal & Bottom Sheet ===== */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
     .modal.active { display: flex; }
-    .modal-box { background: #fff; border-radius: 20px; width: 92%; max-width: 540px; max-height: 92vh; overflow-y: auto; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .modal-box {
+      background: var(--card-bg);
+      color: var(--text);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+    .sheet-grabber {
+      display: none;
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      opacity: 0.35;
+      margin: -6px auto 14px auto;
+    }
+    @media (max-width: 600px) {
+      .modal.bottom-sheet {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .modal.bottom-sheet .modal-box {
+        max-width: 100%;
+        border-radius: 26px 26px 0 0;
+        padding-bottom: max(22px, env(safe-area-inset-bottom));
+        animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .modal.bottom-sheet .sheet-grabber { display: block; }
+    }
+    @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
-    .dropdown-menu { position: absolute; right: 16px; top: 50px; background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); border: 1px solid var(--border); display: none; flex-direction: column; z-index: 200; overflow: hidden; min-width: 140px; }
-    .dropdown-menu.active { display: flex; }
-    .dropdown-item { padding: 12px 16px; font-size: 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: #333; text-decoration: none; }
-    .dropdown-item:hover, .dropdown-item:active { background: #f8f9fa; }
+    /* ===== 主題選擇器 ===== */
+    .theme-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 8px 0 14px 0;
+    }
+    .theme-card-btn {
+      border: 2px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .theme-card-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .theme-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
 
-    .blur-text { filter: blur(10px); opacity: 0.7; user-select: none; pointer-events: none; }
+    /* ===== iOS PIN 碼數字鍵盤 ===== */
+    .pin-modal-box {
+      max-width: 340px;
+      text-align: center;
+      padding: 24px 20px;
+    }
+    .pin-lock-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px auto;
+    }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin: 18px 0 8px 0;
+    }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--text-muted);
+      background: transparent;
+      transition: all 0.14s ease;
+    }
+    .pin-dot.filled {
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: scale(1.1);
+    }
+    .pin-dots.shake { animation: pinShake 0.35s ease; }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-error {
+      font-size: 12px;
+      color: var(--danger);
+      min-height: 18px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      max-width: 246px;
+      margin: 0 auto;
+    }
+    .pin-key {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 24px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .pin-key:active { background: var(--primary-soft); color: var(--primary); transform: scale(0.92); }
+    .pin-key-text {
+      background: transparent;
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* ===== Toast 輕提示 ===== */
+    #toastContainer {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: 90%;
+      max-width: 420px;
+    }
+    .toast-pill {
+      background: rgba(28, 28, 30, 0.92);
+      color: #ffffff;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      animation: toastIn 0.22s ease;
+      text-align: center;
+    }
+    body[data-theme="dark"] .toast-pill {
+      background: rgba(242, 242, 247, 0.94);
+      color: #1C1C1E;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
     /* ===== 分段與多點分拆樣式 ===== */
-    .segment-item { background: #ffffff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.03); border: 1px solid #eee; display: flex; align-items: flex-start; gap: 10px; }
-    .segment-idx { width: 26px; height: 26px; background: var(--primary-light); color: var(--primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 13px; font-weight: bold; flex-shrink: 0; margin-top: 2px; }
-    .segment-text { flex: 1; font-size: 16px; line-height: 1.55; color: #222; word-break: break-word; }
-    .segment-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; flex-shrink: 0; }
-    .btn-action { padding: 5px 8px; font-size: 12px; border: 1px solid #ced4da; background: #f8f9fa; border-radius: 6px; cursor: pointer; color: #495057; font-weight: 600; white-space: nowrap; }
-    .btn-action:active { background: #e2e6ea; }
-    .btn-action-split { border-color: #99c2ff; background: #eef5ff; color: #0056b3; }
-    .btn-action-danger { border-color: #f5c6cb; background: #fff5f5; color: #dc3545; }
+    .segment-item {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .segment-idx {
+      width: 26px;
+      height: 26px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .segment-text { flex: 1; font-size: 16px; line-height: 1.55; color: var(--text); word-break: break-word; }
+    .segment-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
+    .btn-action {
+      padding: 5px 8px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn-action-split { border-color: rgba(0, 122, 255, 0.3); background: var(--primary-soft); color: var(--primary); }
+    .btn-action-danger { border-color: rgba(255, 59, 48, 0.25); background: var(--danger-soft); color: var(--danger); }
 
     .split-quick-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
-    .split-quick-btn { padding: 6px 10px; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid #ced4da; background: #f8f9fa; color: #333; cursor: pointer; }
+    .split-quick-btn {
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      cursor: pointer;
+    }
     .split-quick-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .split-canvas {
       margin: 10px 0 14px 0;
       padding: 14px 10px;
-      background: #f8f9fa;
-      border-radius: 14px;
-      border: 1px solid #e9ecef;
+      background: var(--surface-subtle);
+      border-radius: 16px;
+      border: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -222,11 +1063,11 @@
       justify-content: center;
       font-size: 19px;
       font-weight: 600;
-      color: #212529;
-      background: #ffffff;
-      border: 1px solid #e2e6ea;
-      border-radius: 8px;
-      padding: 4px 7px;
+      color: var(--text);
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
       min-height: 36px;
       line-height: 1.2;
     }
@@ -238,116 +1079,94 @@
       height: 36px;
       margin: 0 2px;
       border-radius: 8px;
-      color: #adb5bd;
+      color: var(--text-muted);
       background: transparent;
-      border: 1.5px dashed #dee2e6;
+      border: 1.5px dashed var(--input-border);
       cursor: pointer;
       font-size: 14px;
       font-weight: bold;
-      user-select: none;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
-    .split-divider.has-space {
-      border-color: #99c2ff;
-      color: #0066ff;
-      background: #f0f6ff;
-    }
+    .split-divider.has-space { border-color: rgba(0, 122, 255, 0.4); color: var(--primary); background: var(--primary-soft); }
     .split-divider.cut-active {
-      background: #dc3545;
-      border: 1.5px solid #dc3545;
+      background: var(--danger);
+      border: 1.5px solid var(--danger);
       color: #ffffff;
       min-width: 30px;
       transform: scale(1.06);
-      box-shadow: 0 2px 6px rgba(220, 53, 69, 0.35);
+      box-shadow: 0 2px 8px rgba(255, 59, 48, 0.35);
     }
     .split-preview-box {
-      background: #eef5ff;
-      border: 1px solid #cfe2ff;
-      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(0, 122, 255, 0.22);
+      border-radius: 14px;
       padding: 10px 12px;
       margin-bottom: 14px;
       text-align: left;
       max-height: 18vh;
       overflow-y: auto;
     }
-    .split-preview-title { font-size: 12px; font-weight: 700; color: #0056b3; margin-bottom: 6px; }
+    .split-preview-title { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
     .split-preview-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .split-preview-chip {
-      background: #ffffff;
-      border: 1px solid #b6d4fe;
-      color: #111;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
       font-size: 13px;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 8px;
       word-break: break-word;
     }
 
-    /* ===== V24 裁切置中修復 + 觸控加大 + OCR 模式切換 ===== */
+    /* ===== 裁切與 OCR 強化 ===== */
     .crop-toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
     .cropper-container-box {
       width: 100%;
-      height: 38vh;
-      min-height: 230px;
-      max-height: 360px;
+      height: 36vh;
+      min-height: 220px;
+      max-height: 350px;
       overflow: hidden;
       margin-bottom: 10px;
-      border-radius: 10px;
-      border: 1px solid #dee2e6;
-      background: #222;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #1C1C1E;
       position: relative;
     }
-    .cropper-container-box img {
-      display: block;
-      max-width: 100%;
-    }
-    /* 加大手機／iPad 拖拉裁切框的圓點 */
-    .cropper-point {
-      width: 14px !important;
-      height: 14px !important;
-      opacity: 0.95 !important;
-      border-radius: 50%;
-    }
+    .cropper-container-box img { display: block; max-width: 100%; }
+    .cropper-point { width: 14px !important; height: 14px !important; opacity: 0.95 !important; border-radius: 50%; }
     .cropper-line { opacity: 0.25 !important; }
 
-    .ocr-layout-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .ocr-layout-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .ocr-layout-btn {
-      padding: 8px 10px;
+      padding: 9px 10px;
       font-size: 13px;
       font-weight: 700;
-      border-radius: 10px;
-      border: 1.5px solid #ced4da;
-      background: #fff;
-      color: #495057;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
       cursor: pointer;
       text-align: center;
+      transition: all 0.15s ease;
     }
-    .ocr-layout-btn.active {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      color: var(--primary);
-    }
+    .ocr-layout-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 
     .crop-options-box {
-      background: #f8f9fa;
-      border: 1px solid #e9ecef;
-      border-radius: 12px;
-      padding: 10px 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
       margin-bottom: 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
     .crop-option-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-size: 13px;
-      color: #333;
+      color: var(--text);
       cursor: pointer;
       margin: 0;
       font-weight: 600;
@@ -361,288 +1180,449 @@
     }
     .ocr-engine-banner {
       font-size: 12px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
       text-align: center;
       font-weight: 600;
     }
-    .ocr-engine-banner.ai { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
-    .ocr-engine-banner.free { background: #fff8e1; color: #8d6e00; border: 1px solid #ffecb3; }
+    .ocr-engine-banner.ai { background: var(--success-soft); color: #15803D; }
+    .ocr-engine-banner.free { background: var(--warning-soft); color: #9A6700; }
+    body[data-theme="dark"] .ocr-engine-banner.ai { color: #4ADE80; }
+    body[data-theme="dark"] .ocr-engine-banner.free { color: #FBBF24; }
 
-    .ocr-modal-status {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--primary);
-      text-align: center;
-      min-height: 20px;
-      margin-bottom: 8px;
-    }
+    .ocr-modal-status { font-size: 13px; font-weight: 700; color: var(--primary); text-align: center; min-height: 20px; margin-bottom: 8px; }
 
-    .settings-hint { font-size: 12px; color: #666; margin: -4px 0 12px 0; line-height: 1.5; }
+    .settings-hint { font-size: 12px; color: var(--text-muted); margin: -4px 0 12px 0; line-height: 1.55; }
     .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
 
-    .qr-instruction-box { background: #e6f0ff; border-radius: 12px; padding: 15px 20px; text-align: left; margin-top: 15px; }
-    .qr-instruction-box h4 { margin: 0 0 10px 0; color: #0056b3; display: flex; align-items: center; gap: 8px; font-size: 16px; }
-    .qr-instruction-box ol { margin: 0; padding-left: 20px; color: #333; font-size: 14px; line-height: 1.8; }
-    .qr-instruction-box li::marker { color: #0066ff; font-weight: bold; }
+    .qr-instruction-box { background: var(--primary-soft); border-radius: 16px; padding: 14px 18px; text-align: left; margin-top: 14px; }
+    .qr-instruction-box h4 { margin: 0 0 8px 0; color: var(--primary); display: flex; align-items: center; gap: 6px; font-size: 15px; }
+    .qr-instruction-box ol { margin: 0; padding-left: 20px; color: var(--text); font-size: 13px; line-height: 1.8; }
 
-    #qrcode svg, #qrcode canvas, #qrcode img { width: 100% !important; max-width: 250px; height: auto !important; display: block; margin: 0 auto; shape-rendering: crispEdges; }
-    .share-link-box { margin-top: 15px; padding: 10px 12px; background: #e9ecef; border-radius: 8px; font-size: 11px; word-break: break-all; color: #555; max-height: 60px; overflow-y: auto; text-align: left; user-select: text; border: 1px solid #ced4da; }
+    #qrcode svg, #qrcode canvas, #qrcode img { width: 100% !important; max-width: 240px; height: auto !important; display: block; margin: 0 auto; shape-rendering: crispEdges; }
+    .share-link-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--surface-subtle);
+      border-radius: 12px;
+      font-size: 11px;
+      word-break: break-all;
+      color: var(--text-muted);
+      max-height: 60px;
+      overflow-y: auto;
+      text-align: left;
+      user-select: text;
+      border: 1px solid var(--border);
+    }
 
     .pdf-page-bar {
       display: none;
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: #e6f0ff;
+      background: var(--primary-soft);
       padding: 8px 12px;
-      border-radius: 10px;
+      border-radius: 12px;
       margin-bottom: 10px;
     }
-    .pdf-page-bar span { font-size: 14px; font-weight: 700; color: #0056b3; min-width: 85px; text-align: center; }
+    .pdf-page-bar span { font-size: 13px; font-weight: 700; color: var(--primary); min-width: 85px; text-align: center; }
 
-    #qr-reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; position: relative; }
+    #qr-reader { width: 100%; border-radius: 16px; overflow: hidden; background: #000; position: relative; }
     #qr-reader video { width: 100% !important; height: auto !important; max-height: 55vh; object-fit: cover !important; transition: transform 0.25s ease; }
+
+    .import-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .import-tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease;
+    }
+    .import-tile:active { transform: scale(0.97); }
+    .import-tile .tile-icon { color: var(--primary); }
+    .import-tile.green .tile-icon { color: #10B981; }
+    .import-tile.indigo .tile-icon { color: #6366F1; }
   </style>
 </head>
 <body>
 
   <audio id="globalAudio" playsinline style="display:none;"></audio>
+  <div id="toastContainer"></div>
 
   <!-- ==================== 1. 首頁 ==================== -->
   <div id="home-screen" class="page active">
-    <div class="app-header" style="margin: -16px -16px 16px -16px;">
-      <h1>📚 我的默書清單</h1>
-      <button class="header-btn" onclick="checkAndShowSettings()" title="系統設定">⚙️</button>
+    <div class="app-header">
+      <div style="width: 38px;"></div>
+      <h1>默書小助手</h1>
+      <button class="header-btn" onclick="checkAndShowSettings()" title="系統設定">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
+
+    <div class="home-hero-controls">
+      <div class="search-box">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜尋默書標題或詞語..." oninput="renderList()">
+      </div>
+      <div class="segmented-control">
+        <button class="seg-btn active" id="filterAll" onclick="setHomeFilter('all')">全部</button>
+        <button class="seg-btn" id="filterZh" onclick="setHomeFilter('zh')">中文</button>
+        <button class="seg-btn" id="filterEn" onclick="setHomeFilter('en')">英文</button>
+      </div>
+    </div>
+
     <div id="dictation-list"></div>
-    <button class="btn btn-primary btn-block" onclick="openEditScreen(null)" style="margin-top: 15px;">
-      ➕ 新增默書
+
+    <button class="fab-btn" onclick="openEditScreen(null)">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>新增默書</span>
     </button>
   </div>
 
   <!-- ==================== 2. 默書詳情與播放頁面 ==================== -->
   <div id="detail-screen" class="page">
-    <div class="app-header" style="margin: -16px -16px 16px -16px;">
-      <button class="header-btn" onclick="showPage('home-screen')">❮</button>
+    <div class="app-header">
+      <button class="header-btn" onclick="showPage('home-screen')" title="返回">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
       <h2 id="detailTitle">默書詳情</h2>
-      <button class="header-btn" onclick="toggleHeaderMenu()">⋮</button>
+      <button class="header-btn" onclick="toggleHeaderMenu()" title="更多操作">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
+      </button>
       <div id="headerDropdown" class="dropdown-menu">
-        <div class="dropdown-item" onclick="editCurrentDictation()">✏️ 編輯默書</div>
-        <div class="dropdown-item" onclick="openShareModal()">📤 分享默書 (QR Code)</div>
-        <div class="dropdown-item" style="color: var(--danger);" onclick="deleteCurrentDictation()">🗑️ 刪除默書</div>
-      </div>
-    </div>
-
-    <div style="text-align: center; margin-top: 10px;">
-      <div class="play-controls-bar">
-        <button class="btn-circle" onclick="prevSentence()" title="上一句">⏮</button>
-        <button class="btn-circle btn-circle-main" id="mainPlayBtn" onclick="togglePlayPause()" title="播放/暫停">▶</button>
-        <button class="btn-circle" onclick="nextSentence()" title="下一句">⏭</button>
-      </div>
-      <div id="playStatus" style="font-size: 15px; color: var(--primary); font-weight: bold; min-height: 22px; margin-bottom: 5px;"></div>
-
-      <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
-        <div class="mode-pill-btn" onclick="checkAndOpenSentenceSelection()">
-          🎮 溫習模式 <span class="mode-pill-badge" id="selectedCountBadge">0/0</span>
+        <div class="dropdown-item" onclick="editCurrentDictation()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>編輯默書</span>
         </div>
-        <button class="btn-circle" style="width:42px; height:42px; font-size:16px;" onclick="playCurrentSentence(false)" title="正常試聽">🎙️</button>
-        <button class="btn-circle" style="width:42px; height:42px; font-size:16px; background:#fff3cd; color:#856404; border: 1px solid #ffeeba;" onclick="playCurrentSentence(true)" title="🐌 逐字慢讀 (聽清 a / the)">🐌</button>
-      </div>
-    </div>
-
-    <div class="settings-summary-card" onclick="openSettingsModal()" style="margin-top: 20px;">
-      <div>
-        <div class="settings-summary-title">
-          <span>🎛️ 播放設定</span>
-          <span class="settings-summary-tag">Azure 語音</span>
+        <div class="dropdown-item" onclick="openShareModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>分享默書 (QR)</span>
         </div>
-        <div class="settings-summary-sub" id="settingsSummaryText">手動模式 | 廣東話 | 0.8x速</div>
+        <div class="dropdown-item" style="color: var(--danger);" onclick="deleteCurrentDictation()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          <span>刪除默書</span>
+        </div>
       </div>
-      <div style="color: #ccc; font-size: 18px;">❯</div>
     </div>
 
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-      <h3 style="margin: 0; font-size: 18px;">默書內容</h3>
-      <div style="font-size: 13px; color: var(--primary); cursor: pointer;" onclick="toggleHideText()">👁 <span id="toggleTextHideLabel">隱藏/顯示文字</span></div>
+    <div class="detail-toolbar-pills">
+      <div class="pill-chip primary-chip" onclick="checkAndOpenSentenceSelection()">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>溫習範圍</span>
+        <span class="pill-badge" id="selectedCountBadge">0/0</span>
+      </div>
+
+      <div class="pill-chip" id="hideTextBtn" onclick="toggleHideText()">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="hideTextLabel">隱藏文字</span>
+      </div>
+
+      <div class="pill-chip" id="kaiToggleBtn" onclick="toggleKaiFont()">
+        <span>楷體字型</span>
+      </div>
     </div>
+
+    <div class="settings-summary-card" onclick="openSettingsModal()">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+        <div class="settings-icon-box">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="settings-summary-title">
+            <span>播放語音設定</span>
+            <span class="settings-summary-tag">Azure 語音</span>
+          </div>
+          <div class="settings-summary-sub" id="settingsSummaryText">手動模式 · 廣東話 · 0.8x</div>
+        </div>
+      </div>
+      <svg class="icon icon-sm chevron-muted" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+
+    <div class="section-heading-row">
+      <h3>默書內容</h3>
+      <span style="font-size:12px; color:var(--text-muted);">輕點句子即可發聲</span>
+    </div>
+
     <div class="sentence-card-list" id="sentenceCardList"></div>
+
+    <!-- 底部懸浮毛玻璃播放器 -->
+    <div class="floating-player-dock">
+      <div class="dock-status-row">
+        <div id="playStatus">準備就緒</div>
+      </div>
+      <div class="countdown-track" id="countdownBarWrap">
+        <div class="countdown-fill" id="countdownBarFill"></div>
+      </div>
+      <div class="dock-controls-row">
+        <button class="btn-circle btn-circle-soft" onclick="playCurrentSentence(false)" title="重聽當前句">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+        <button class="btn-circle" onclick="prevSentence()" title="上一句">
+          <svg class="icon" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><rect x="5" y="4" width="2.5" height="16" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="btn-circle btn-circle-main" id="mainPlayBtn" onclick="togglePlayPause()" title="播放/暫停">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="btn-circle" onclick="nextSentence()" title="下一句">
+          <svg class="icon" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><rect x="16.5" y="4" width="2.5" height="16" rx="1" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="btn-circle btn-circle-slow" onclick="playCurrentSentence(true)" title="逐字慢讀 (聽清 a / the)">🐌</button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== 3. 句子勾選頁面 ==================== -->
   <div id="select-screen" class="page">
-    <div class="app-header" style="margin: -16px -16px 16px -16px;">
-      <button class="header-btn" onclick="cancelSentenceSelection()">✕</button>
-      <div>
-        <h2 style="font-size: 17px; margin: 0;">今日練習</h2>
-        <div style="font-size: 12px; color: var(--text-muted); text-align: center;" id="selectionSubTitle">已選 0/0 項</div>
+    <div class="app-header">
+      <button class="header-btn" onclick="cancelSentenceSelection()" title="取消">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div style="text-align:center; flex:1;">
+        <h2 style="font-size: 17px; margin: 0;">選擇練習範圍</h2>
+        <div style="font-size: 12px; color: var(--text-muted);" id="selectionSubTitle">已選 0/0 項</div>
       </div>
-      <button class="header-btn" style="color: var(--primary); font-weight: bold; font-size: 16px;" onclick="confirmSentenceSelection()">完成</button>
+      <button class="header-text-btn" onclick="confirmSentenceSelection()">完成</button>
     </div>
+
     <div class="selection-header-tools">
-      <span onclick="selectAllSentences(true)">全選</span>
-      <span onclick="selectAllSentences(false)">取消全選</span>
-      <span onclick="selectRandomSentences(3)">🔀 隨機選3項</span>
+      <button class="btn btn-soft-primary btn-sm" onclick="selectAllSentences(true)">全選</button>
+      <button class="btn btn-secondary btn-sm" onclick="selectAllSentences(false)">取消全選</button>
+      <button class="btn btn-secondary btn-sm" onclick="selectRandomSentences(3)">🔀 隨機選 3 項</button>
+      <button class="btn btn-secondary btn-sm" onclick="selectRandomSentences(5)">🔀 隨機選 5 項</button>
     </div>
+
     <div id="selectListContainer"></div>
-    <div style="margin-top: 25px; margin-bottom: 30px; text-align: center;">
-      <button class="btn btn-primary btn-block" id="startPracticeBtn" onclick="confirmSentenceSelection()" style="padding: 15px; font-size: 17px;">開始練習 (0 項)</button>
+
+    <div style="margin-top: 20px; margin-bottom: 30px;">
+      <button class="btn btn-primary btn-block" id="startPracticeBtn" onclick="confirmSentenceSelection()" style="padding: 15px; font-size: 16px;">開始練習 (0 項)</button>
     </div>
   </div>
 
   <!-- ==================== 4. 新增 / 編輯默書頁面 ==================== -->
   <div id="edit-screen" class="page">
-    <div class="app-header" style="margin: -16px -16px 16px -16px;">
-      <button class="header-btn" onclick="showPage('home-screen')">❮</button>
-      <h2 id="editScreenTitle">✏️ 新增/編輯默書</h2>
-      <div style="width: 30px;"></div>
+    <div class="app-header">
+      <button class="header-btn" onclick="showPage('home-screen')" title="返回">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2 id="editScreenTitle">新增默書</h2>
+      <div style="width: 38px;"></div>
     </div>
     <input type="hidden" id="editId">
     
-    <div class="row">
-      <div>
-        <label>默書標題：</label>
-        <input type="text" id="editTitle" placeholder="例如：中文第十課">
-      </div>
-      <div>
-        <label>主要語言：</label>
-        <select id="editLang">
-          <option value="zh">中文 (廣東話/普通話)</option>
-          <option value="en">英文 (English)</option>
-        </select>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label style="margin-top:0;">默書標題</label>
+          <input type="text" id="editTitle" placeholder="例如：中文第十課">
+        </div>
+        <div style="max-width: 145px;">
+          <label style="margin-top:0;">主要語言</label>
+          <select id="editLang">
+            <option value="zh">中文</option>
+            <option value="en">英文</option>
+          </select>
+        </div>
       </div>
     </div>
     
-    <label>智能匯入工具集：</label>
-    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;">
-      <div class="row">
-        <button class="btn btn-outline" onclick="document.getElementById('cameraInput').click()">
-          📸 即時影相
-        </button>
-        <button class="btn btn-outline" onclick="document.getElementById('fileInput').click()">
-          🖼️ 相簿 / PDF
-        </button>
+    <label style="margin-left:4px;">智能匯入</label>
+    <div class="import-grid">
+      <div class="import-tile" onclick="document.getElementById('cameraInput').click()">
+        <svg class="icon tile-icon" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>即時影相</span>
       </div>
-      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleFileUpload(event)">
-      <input type="file" id="fileInput" accept="image/*,application/pdf" style="display:none" onchange="handleFileUpload(event)">
-      
-      <div class="row">
-        <button class="btn btn-outline-success" onclick="openQrScanner()">📷 掃 QR Code</button>
-        <button class="btn btn-outline-info" onclick="alertLiveText()">📱 實況文字 (Live Text)</button>
+      <div class="import-tile" onclick="document.getElementById('fileInput').click()">
+        <svg class="icon tile-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>相簿 / PDF</span>
+      </div>
+      <div class="import-tile green" onclick="openQrScanner()">
+        <svg class="icon tile-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
+        <span>掃 QR Code</span>
+      </div>
+      <div class="import-tile indigo" onclick="alertLiveText()">
+        <svg class="icon tile-icon" viewBox="0 0 24 24"><path d="M4 7V4h3"/><path d="M20 7V4h-3"/><path d="M4 17v3h3"/><path d="M20 17v3h-3"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="9" x2="13" y2="9"/><line x1="7" y1="15" x2="15" y2="15"/></svg>
+        <span>實況文字</span>
       </div>
     </div>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleFileUpload(event)">
+    <input type="file" id="fileInput" accept="image/*,application/pdf" style="display:none" onchange="handleFileUpload(event)">
     
-    <label>快捷清理與分段工具：</label>
-    <div class="tools-group">
-      <button class="btn btn-secondary btn-sm" onclick="filterNumbers()">🧹 過濾題號</button>
-      <button class="btn btn-secondary btn-sm" onclick="filterPinyin()">🧹 過濾拼音</button>
-      <button class="btn btn-secondary btn-sm" onclick="mergeBrokenLinesInEditor()">🔗 合併斷行</button>
-      <button class="btn btn-primary btn-sm" onclick="openSegmentEditor()" style="background:#e6f0ff !important; color:#0066ff !important; border:1px solid #0066ff !important;">✂️ 智能分段與編輯</button>
+    <div class="card">
+      <label style="margin-top:0;">快捷清理與分段</label>
+      <div class="tools-group">
+        <button class="btn btn-secondary btn-sm" onclick="filterNumbers()">過濾題號</button>
+        <button class="btn btn-secondary btn-sm" onclick="filterPinyin()">過濾拼音</button>
+        <button class="btn btn-secondary btn-sm" onclick="mergeBrokenLinesInEditor()">合併斷行</button>
+        <button class="btn btn-soft-primary btn-sm" onclick="openSegmentEditor()">✂️ 智能分段與拆分</button>
+      </div>
+
+      <label>默書內容（每行代表一段或一個詞語）</label>
+      <textarea id="editContent" placeholder="請在此輸入、貼上或拍照匯入默書內容..."></textarea>
+      <p id="ocrStatus" style="color: var(--primary); font-weight: 600; font-size: 13px; margin: 0;"></p>
     </div>
 
-    <label>默書內容 (每行代表一段或一個詞語)：</label>
-    <textarea id="editContent" placeholder="請在此輸入或貼上默書內容..."></textarea>
-    <p id="ocrStatus" style="color: #0066ff; font-weight: bold; font-size: 13px; margin: 0 0 12px 0;"></p>
-
-    <div class="row">
-      <button class="btn btn-primary" onclick="saveDictation()">💾 儲存默書</button>
+    <div class="row" style="margin-bottom: 24px;">
       <button class="btn btn-secondary" onclick="showPage('home-screen')">取消</button>
+      <button class="btn btn-primary" onclick="saveDictation()">儲存默書</button>
     </div>
   </div>
 
   <!-- ==================== 5. 全局系統設定頁面 ==================== -->
   <div id="settings-screen" class="page">
-    <div class="app-header" style="margin: -16px -16px 16px -16px;">
-      <button class="header-btn" onclick="showPage('home-screen')">❮</button>
-      <h2>⚙️ 系統設定</h2>
-      <div style="width: 30px;"></div>
+    <div class="app-header">
+      <button class="header-btn" onclick="showPage('home-screen')" title="返回">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>系統設定</h2>
+      <div style="width: 38px;"></div>
     </div>
 
-    <div class="card" style="margin-top: 15px;">
-      <label>🔒 家長解鎖密碼 (4位數字)：</label>
-      <input type="password" id="parentPin" placeholder="預設密碼: 1234" value="1234">
-      <p class="settings-hint">保護設定與防止小朋友偷看答案（忘記密碼輸入 0000 可重置為 1234）。</p>
+    <div class="card">
+      <label style="margin-top:0;">外觀主題</label>
+      <div class="theme-selector">
+        <div class="theme-card-btn" id="themeBtnLight" onclick="applyTheme('light', true)">
+          <span class="theme-dot" style="background:#F5F6FA;"></span>
+          <span>極簡純白</span>
+        </div>
+        <div class="theme-card-btn" id="themeBtnWarm" onclick="applyTheme('warm', true)">
+          <span class="theme-dot" style="background:#F7F3EA;"></span>
+          <span>護眼米白</span>
+        </div>
+        <div class="theme-card-btn" id="themeBtnDark" onclick="applyTheme('dark', true)">
+          <span class="theme-dot" style="background:#1C1C1E;"></span>
+          <span>夜間深色</span>
+        </div>
+      </div>
 
       <hr class="divider">
 
-      <label>✨ Gemini AI 視覺辨識 API Key（強烈建議，免費申請）：</label>
+      <label>家長解鎖密碼（4 位數字）</label>
+      <input type="password" id="parentPin" inputmode="numeric" maxlength="4" placeholder="預設密碼：1234" value="1234">
+      <p class="settings-hint">保護設定及防止小朋友偷看答案（忘記密碼輸入 0000 可重置為 1234）。</p>
+
+      <hr class="divider">
+
+      <label>✨ Gemini AI 視覺辨識 API Key（選填）</label>
       <input type="password" id="geminiApiKey" placeholder="填入 AIza... 開頭的免費 Google AI Studio Key">
       <p class="settings-hint">
-        專為香港小學課本設計：填入後相片辨識會自動升級為 AI 視覺引擎，可**自動忽略拼音、螢光筆、鉛筆圈與手寫筆記**，並精準辨識香港繁體楷體。留空則繼續使用免費雲端 OCR + 本機備援引擎。
+        填入後相片辨識將自動升級為 AI 視覺引擎，自動忽略拼音、螢光筆、鉛筆圈與手寫筆記，精準辨識香港繁體楷體。留空則使用免費去螢光筆 OCR。
       </p>
 
-      <div class="row" style="margin-top: 15px;">
-        <button class="btn btn-primary" onclick="saveConfig(true)">💾 儲存並返回</button>
-        <button class="btn btn-secondary" onclick="clearAudioCache(true)">🧹 清除語音快取</button>
+      <div class="row" style="margin-top: 14px;">
+        <button class="btn btn-secondary" onclick="clearAudioCache(true)">清除語音快取</button>
+        <button class="btn btn-primary" onclick="saveConfig(true)">儲存並返回</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: 播放設定彈窗 ==================== -->
-  <div id="settingsModal" class="modal">
+  <!-- ==================== MODAL: 播放設定 (Bottom Sheet) ==================== -->
+  <div id="settingsModal" class="modal bottom-sheet">
     <div class="modal-box">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-        <h3 style="margin:0;">🎛️ 播放語音設定</h3>
-        <button class="header-btn" onclick="closeSettingsModal()">✕</button>
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin:0; font-size:18px;">播放語音設定</h3>
+        <button class="header-btn" onclick="closeSettingsModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <label>語音模式與聲線：</label>
+      <label style="margin-top:0;">口音與聲線</label>
       <div class="row">
         <div>
           <select id="voiceAccent" onchange="savePlaySettings()">
-            <option value="zh-HK">廣東話 (香港)</option><option value="zh-CN">普通話 (中國)</option>
-            <option value="en-US">英文 (美式 US)</option><option value="en-GB">英文 (英式 UK)</option>
+            <option value="zh-HK">廣東話 (香港)</option>
+            <option value="zh-CN">普通話 (中國)</option>
+            <option value="en-US">英文 (美式 US)</option>
+            <option value="en-GB">英文 (英式 UK)</option>
           </select>
         </div>
         <div>
           <select id="voiceGender" onchange="savePlaySettings()">
-            <option value="female">👩 女聲 (最自然)</option><option value="male">👨 男聲 (沉穩)</option>
+            <option value="female">女聲 (自然)</option>
+            <option value="male">男聲 (沉穩)</option>
           </select>
         </div>
       </div>
-      <label>播放模式：</label>
+      <label>播放模式</label>
       <select id="playMode" onchange="toggleAutoSettingsDisplay(); savePlaySettings();">
-        <option value="manual">手動模式 (按鍵跳下一句)</option><option value="auto">自動默書 (定時朗讀)</option>
+        <option value="manual">手動模式（按鍵跳下一句）</option>
+        <option value="auto">自動默書（定時自動朗讀）</option>
       </select>
       <div id="autoSettingsBox" class="row" style="display: none;">
-        <div><label>重複次數：</label><select id="setupRepeat" onchange="savePlaySettings()"><option value="1">讀 1 次</option><option value="2" selected>讀 2 次</option><option value="3">讀 3 次</option><option value="4">讀 4 次</option></select></div>
-        <div><label>停頓間隔：</label><select id="setupDelay" onchange="savePlaySettings()"><option value="3">3 秒</option><option value="5">5 秒</option><option value="8" selected>8 秒 (建議)</option><option value="10">10 秒</option><option value="15">15 秒</option></select></div>
-      </div>
-      <label>朗讀語速：</label>
-      <select id="setupSpeed" onchange="savePlaySettings()">
-        <option value="0.3">0.3x (極慢)</option><option value="0.5">0.5x (超慢)</option><option value="0.7">0.7x (慢速)</option>
-        <option value="0.8" selected>0.8x (適中默書)</option><option value="0.9">0.9x (微慢)</option><option value="1.0">1.0x (正常)</option><option value="1.1">1.1x (稍快)</option>
-      </select>
-      <div style="margin-top: 15px; background: #f8f9fa; padding: 12px; border-radius: 10px;">
-        <div style="display: flex; align-items: center; margin-bottom: 8px;">
-          <input type="checkbox" id="readPunctuation" style="width: auto; margin-right: 8px; transform: scale(1.2);" onchange="savePlaySettings()">
-          <label for="readPunctuation" style="margin: 0; cursor: pointer;">🗣️ 讀出標點符號 (英文: full stop)</label>
+        <div>
+          <label>重複次數</label>
+          <select id="setupRepeat" onchange="savePlaySettings()">
+            <option value="1">讀 1 次</option>
+            <option value="2" selected>讀 2 次</option>
+            <option value="3">讀 3 次</option>
+            <option value="4">讀 4 次</option>
+          </select>
+        </div>
+        <div>
+          <label>停頓間隔</label>
+          <select id="setupDelay" onchange="savePlaySettings()">
+            <option value="3">3 秒</option>
+            <option value="5">5 秒</option>
+            <option value="8" selected>8 秒 (建議)</option>
+            <option value="10">10 秒</option>
+            <option value="15">15 秒</option>
+          </select>
         </div>
       </div>
-      <button class="btn btn-primary btn-block" onclick="closeSettingsModal()" style="margin-top: 20px;">確認儲存</button>
+      <label>朗讀語速</label>
+      <select id="setupSpeed" onchange="savePlaySettings()">
+        <option value="0.3">0.3x（極慢）</option>
+        <option value="0.5">0.5x（超慢）</option>
+        <option value="0.7">0.7x（慢速）</option>
+        <option value="0.8" selected>0.8x（適中默書）</option>
+        <option value="0.9">0.9x（微慢）</option>
+        <option value="1.0">1.0x（正常）</option>
+        <option value="1.1">1.1x（稍快）</option>
+      </select>
+      <div class="crop-options-box" style="margin-top: 4px; margin-bottom: 16px;">
+        <label class="crop-option-row">
+          <input type="checkbox" id="readPunctuation" onchange="savePlaySettings()">
+          <span>讀出標點符號（如：逗號 / full stop）</span>
+        </label>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="closeSettingsModal()">完成</button>
     </div>
   </div>
 
-  <!-- ==================== MODAL: 相片/PDF 旋轉與裁切預覽器 (V24 置中修復＋去螢光筆) ==================== -->
+  <!-- ==================== MODAL: 相片/PDF 旋轉與裁切預覽器 ==================== -->
   <div id="cropModal" class="modal">
-    <div class="modal-box" style="max-width: 95%;">
+    <div class="modal-box" style="max-width: 540px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h3 style="margin:0;">✂️ 裁切與辨識</h3>
-        <button class="header-btn" onclick="closeCropModal()">✕</button>
+        <h3 style="margin:0; font-size:17px;">裁切與辨識</h3>
+        <button class="header-btn" onclick="closeCropModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
-      <!-- 多頁 PDF 翻頁控制列 -->
       <div id="pdfPageControls" class="pdf-page-bar">
         <button class="btn btn-secondary btn-sm" id="pdfPrevBtn" onclick="changePdfPage(-1)">❮ 上一頁</button>
         <span id="pdfPageIndicator">第 1 / 1 頁</span>
         <button class="btn btn-secondary btn-sm" id="pdfNextBtn" onclick="changePdfPage(1)">下一頁 ❯</button>
       </div>
       
-      <!-- 物理級 90° 旋轉（保證完全置中，唔會側埋一邊） -->
       <div class="crop-toolbar">
-         <button class="btn btn-secondary btn-sm" onclick="rotateCropSource90(-90)">↺ 向左轉 90°</button>
-         <button class="btn btn-secondary btn-sm" onclick="rotateCropSource90(90)">↻ 向右轉 90°</button>
-         <button class="btn btn-secondary btn-sm" onclick="resetCropImage()">🔄 重設框選</button>
+        <button class="btn btn-secondary btn-sm" onclick="rotateCropSource90(-90)">↺ 左轉 90°</button>
+        <button class="btn btn-secondary btn-sm" onclick="rotateCropSource90(90)">↻ 右轉 90°</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetCropImage()">重設框選</button>
       </div>
 
       <div class="cropper-container-box">
@@ -651,114 +1631,124 @@
 
       <div id="ocrEngineBanner" class="ocr-engine-banner free"></div>
 
-      <!-- 內容排版模式切換 -->
       <div class="ocr-layout-switch">
-        <div id="layoutBtnParagraph" class="ocr-layout-btn active" onclick="setOcrLayoutMode('paragraph')">📄 課文段落（自動接斷行）</div>
+        <div id="layoutBtnParagraph" class="ocr-layout-btn active" onclick="setOcrLayoutMode('paragraph')">📄 課文段落（接斷行）</div>
         <div id="layoutBtnList" class="ocr-layout-btn" onclick="setOcrLayoutMode('list')">📋 詞語清單（每行一項）</div>
       </div>
 
       <div class="crop-options-box">
         <label class="crop-option-row">
           <input type="checkbox" id="ocrAppendMode">
-          <span>➕ 追加到現有內容後面（不覆蓋原本文字）</span>
+          <span>追加到現有內容後面（不覆蓋原本文字）</span>
         </label>
         <label class="crop-option-row">
           <input type="checkbox" id="ocrEnhanceClean" checked>
-          <span>✨ 去螢光筆＋淡化鉛筆濾鏡（免費 OCR 必開）</span>
+          <span>去螢光筆＋淡化鉛筆濾鏡（免費 OCR 建議開啟）</span>
         </label>
       </div>
 
       <div id="ocrModalStatus" class="ocr-modal-status"></div>
       
       <div class="row" style="margin-bottom: 8px;">
-        <button class="btn btn-primary" id="btnOcrDone" onclick="startOcrRecognition(false)">✨ 識別並完成</button>
-        <button class="btn btn-success" id="btnOcrContinue" onclick="startOcrRecognition(true)">➕ 識別並繼續掃</button>
+        <button class="btn btn-primary" id="btnOcrDone" onclick="startOcrRecognition(false)">識別並完成</button>
+        <button class="btn btn-success" id="btnOcrContinue" onclick="startOcrRecognition(true)">識別並繼續掃</button>
       </div>
       <button class="btn btn-secondary btn-block btn-sm" id="btnOcrCancel" onclick="closeCropModal()">關閉視窗</button>
     </div>
   </div>
 
-  <!-- ==================== MODAL: 分享與單一極簡 QR Code ==================== -->
-  <div id="shareModal" class="modal">
-    <div class="modal-box" style="padding: 0; overflow: hidden; background: #f4f6f9; display: flex; flex-direction: column; max-height: 90vh;">
-      <div style="background: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; flex-shrink: 0;">
-        <h3 style="margin:0; font-size:18px; color: #333;">📤 QR Code 分享</h3>
-        <button class="header-btn" onclick="closeShareModal()">✕</button>
+  <!-- ==================== MODAL: 分享 QR Code (Bottom Sheet) ==================== -->
+  <div id="shareModal" class="modal bottom-sheet">
+    <div class="modal-box" style="text-align: center;">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin:0; font-size:18px;">分享默書</h3>
+        <button class="header-btn" onclick="closeShareModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <div style="padding: 20px; text-align: center; overflow-y: auto; flex: 1;">
-        <h2 id="shareTitle" style="margin: 0 0 5px 0; font-size: 22px; color: #111;">默書標題</h2>
-        <p id="shareWordCount" style="color: #6c757d; margin: 0 0 15px 0; font-size: 15px;">X 個詞語</p>
-        <div style="background: white; padding: 16px; border-radius: 20px; display: inline-block; box-shadow: 0 4px 15px rgba(0,0,0,0.06); margin-bottom: 12px;">
-          <div id="qrcode" style="width: 240px; height: 240px; margin: 0 auto; display: flex; align-items: center; justify-content: center;"></div>
-        </div>
 
-        <div id="qrModeHint" style="font-size: 12px; color: #28a745; font-weight: 600; margin-bottom: 10px;">
-          ✨ 已套用 Alphanumeric 純大寫高密度編碼，單一碼極速掃描！
-        </div>
+      <h2 id="shareTitle" style="margin: 4px 0 4px 0; font-size: 20px;">默書標題</h2>
+      <p id="shareWordCount" style="color: var(--text-muted); margin: 0 0 14px 0; font-size: 14px;">X 個詞語</p>
 
-        <div class="qr-instruction-box">
-          <h4><span style="font-size: 18px; color: #0066ff;">ⓘ</span> 使用方法</h4>
-          <ol><li>打開「默書助手」App</li><li>新增默書 ➔ 📷 掃 QR Code</li><li>對準此條碼即一秒自動匯入整份默書</li></ol>
-        </div>
-        <div id="shareUrlDisplayBox" class="share-link-box"></div>
-        <button class="btn btn-primary btn-block" style="margin-top: 12px;" onclick="copyShareLink()">📋 複製一鍵匯入連結</button>
+      <div style="background: #ffffff; padding: 14px; border-radius: 20px; display: inline-block; box-shadow: var(--shadow-sm); margin-bottom: 10px;">
+        <div id="qrcode" style="width: 230px; height: 230px; margin: 0 auto; display: flex; align-items: center; justify-content: center;"></div>
       </div>
+
+      <div id="qrModeHint" style="font-size: 12px; color: var(--success); font-weight: 600; margin-bottom: 8px;"></div>
+
+      <div class="qr-instruction-box">
+        <h4>使用方法</h4>
+        <ol>
+          <li>在另一部手機／iPad 打開「默書小助手」</li>
+          <li>點擊「新增默書」➔「掃 QR Code」</li>
+          <li>對準上方條碼即可一秒匯入整份默書</li>
+        </ol>
+      </div>
+      <div id="shareUrlDisplayBox" class="share-link-box"></div>
+      <button class="btn btn-primary btn-block" style="margin-top: 12px;" onclick="copyShareLink()">複製一鍵匯入連結</button>
     </div>
   </div>
 
   <!-- ==================== MODAL: 相機掃描 QR Code ==================== -->
   <div id="qrScanModal" class="modal">
-    <div class="modal-box" style="text-align: center; padding: 15px;">
+    <div class="modal-box" style="text-align: center;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h3 style="margin:0;">📷 掃描 QR Code</h3>
-        <button class="header-btn" onclick="closeQrScanner()">✕</button>
+        <h3 style="margin:0; font-size:18px;">掃描 QR Code</h3>
+        <button class="header-btn" onclick="closeQrScanner()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 10px;">
         <button class="btn btn-secondary btn-sm" onclick="rotateScannerVideo()">🔄 iPad 鏡頭畫面轉向 90°</button>
       </div>
       <div id="qr-reader"></div>
-      <button class="btn btn-danger btn-block" style="margin-top: 15px;" onclick="closeQrScanner()">取消掃描</button>
+      <button class="btn btn-secondary btn-block" style="margin-top: 14px;" onclick="closeQrScanner()">取消掃描</button>
     </div>
   </div>
 
   <!-- ==================== MODAL: 智能分段與編輯器 ==================== -->
   <div id="segmentModal" class="modal">
-    <div class="modal-box" style="width: 95%; max-width: 600px; height: 88vh; display: flex; flex-direction: column; padding: 0;">
-      <div style="padding: 14px 18px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: white;">
-        <h3 style="margin:0;">✂️ 分段預覽與編輯</h3>
-        <button class="header-btn" onclick="closeSegmentModal()">✕</button>
+    <div class="modal-box" style="max-width: 580px; height: 86vh; display: flex; flex-direction: column; padding: 0; overflow: hidden;">
+      <div style="padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin:0; font-size:17px;">分段預覽與編輯</h3>
+        <button class="header-btn" onclick="closeSegmentModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <div style="padding: 10px 16px; background: #f8f9fa; border-bottom: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
-        <span id="segmentCountLabel" style="font-size:14px; font-weight:bold; color:var(--primary);">分段結果 (0 個詞)</span>
+      <div style="padding: 10px 16px; background: var(--surface-subtle); border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
+        <span id="segmentCountLabel" style="font-size:13px; font-weight:700; color:var(--primary);">分段結果 (0 項)</span>
         <div style="display: flex; flex-wrap: wrap; gap: 6px;">
           <button class="btn btn-secondary btn-sm" id="btnUndoSegment" onclick="undoSegmentAction()" disabled>↩️ 復原</button>
-          <button class="btn btn-outline btn-sm" onclick="autoSmartSegment('sentence')">✨ 按句號分段</button>
-          <button class="btn btn-outline btn-sm" onclick="autoSmartSegment('all')">✨ 按全部標點</button>
+          <button class="btn btn-soft-primary btn-sm" onclick="autoSmartSegment('sentence')">按句號</button>
+          <button class="btn btn-soft-primary btn-sm" onclick="autoSmartSegment('all')">按全標點</button>
         </div>
       </div>
-      <div id="segmentListContainer" style="flex: 1; overflow-y: auto; padding: 12px 14px; background: #f4f6f9;"></div>
-      <div style="padding: 14px 18px; border-top: 1px solid #eee; background: white;">
-        <button class="btn btn-primary btn-block" onclick="saveSegmentsToTextarea()">✅ 套用分段結果</button>
+      <div id="segmentListContainer" style="flex: 1; overflow-y: auto; padding: 12px 14px; background: var(--bg);"></div>
+      <div style="padding: 14px 18px; border-top: 1px solid var(--border); background: var(--card-bg);">
+        <button class="btn btn-primary btn-block" onclick="saveSegmentsToTextarea()">套用分段結果</button>
       </div>
     </div>
   </div>
 
   <!-- ==================== MODAL: 多點連續拆分器 ==================== -->
-  <div id="splitModal" class="modal" style="z-index: 1001;">
+  <div id="splitModal" class="modal" style="z-index: 1010;">
     <div class="modal-box" style="text-align: center; max-width: 560px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <h3 style="margin:0;">✂️ 選擇拆分位置（可多選）</h3>
-        <button class="header-btn" onclick="closeSplitModal()">✕</button>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+        <h3 style="margin:0; font-size:17px;">選擇拆分位置（可多選）</h3>
+        <button class="header-btn" onclick="closeSplitModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <p style="font-size:13px; color:#666; margin: 0 0 10px 0;">點擊字與字之間的虛線框落刀，可一次拆成多段：</p>
+      <p style="font-size:13px; color:var(--text-muted); margin: 0 0 12px 0;">點擊字與字之間的虛線框落刀，一次拆成多段</p>
 
       <div class="split-quick-bar">
-        <button class="split-quick-btn" onclick="quickSplitBySpace()">按空格拆</button>
-        <button class="split-quick-btn" onclick="quickSplitByPunctuation()">按標點拆</button>
-        <button class="split-quick-btn" onclick="quickSplitEveryN(2)">每2字拆</button>
-        <button class="split-quick-btn" onclick="quickSplitEveryN(4)">每4字拆</button>
-        <button class="split-quick-btn" id="btnCharSplitMode" onclick="toggleSplitCharMode()">🔤 逐字母拆</button>
-        <button class="split-quick-btn" onclick="clearSplitCuts()">清除標記</button>
+        <button class="split-quick-btn" onclick="quickSplitBySpace()">按空格</button>
+        <button class="split-quick-btn" onclick="quickSplitByPunctuation()">按標點</button>
+        <button class="split-quick-btn" onclick="quickSplitEveryN(2)">每 2 字</button>
+        <button class="split-quick-btn" onclick="quickSplitEveryN(4)">每 4 字</button>
+        <button class="split-quick-btn" id="btnCharSplitMode" onclick="toggleSplitCharMode()">逐字母拆</button>
+        <button class="split-quick-btn" onclick="clearSplitCuts()">清除</button>
       </div>
 
       <div id="splitContent" class="split-canvas"></div>
@@ -769,8 +1759,67 @@
       </div>
 
       <div class="row">
-        <button class="btn btn-primary" id="btnConfirmSplit" onclick="confirmMultiSplit()" disabled>✅ 確認拆分</button>
         <button class="btn btn-secondary" onclick="closeSplitModal()">取消</button>
+        <button class="btn btn-primary" id="btnConfirmSplit" onclick="confirmMultiSplit()" disabled>請先點選拆分點</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: iOS 風格家長密碼鍵盤 ==================== -->
+  <div id="pinModal" class="modal" style="z-index: 1200;">
+    <div class="modal-box pin-modal-box">
+      <div class="pin-lock-icon">
+        <svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h3 style="margin:0 0 4px 0; font-size:18px;">家長驗證</h3>
+      <div id="pinModalAction" style="font-size:13px; color:var(--text-muted);">請輸入 4 位數字密碼</div>
+
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div id="pinErrorMsg" class="pin-error"></div>
+
+      <div class="pin-keypad">
+        <button class="pin-key" onclick="pressPinKey('1')">1</button>
+        <button class="pin-key" onclick="pressPinKey('2')">2</button>
+        <button class="pin-key" onclick="pressPinKey('3')">3</button>
+        <button class="pin-key" onclick="pressPinKey('4')">4</button>
+        <button class="pin-key" onclick="pressPinKey('5')">5</button>
+        <button class="pin-key" onclick="pressPinKey('6')">6</button>
+        <button class="pin-key" onclick="pressPinKey('7')">7</button>
+        <button class="pin-key" onclick="pressPinKey('8')">8</button>
+        <button class="pin-key" onclick="pressPinKey('9')">9</button>
+        <button class="pin-key pin-key-text" onclick="cancelPinModal()">取消</button>
+        <button class="pin-key" onclick="pressPinKey('0')">0</button>
+        <button class="pin-key pin-key-text" onclick="backspacePinKey()">⌫</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:14px;">預設密碼 1234 · 忘記密碼輸入 0000 重置</div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 現代確認視窗 ==================== -->
+  <div id="confirmModal" class="modal" style="z-index: 1210;">
+    <div class="modal-box" style="max-width: 360px; text-align: center; padding: 24px 20px;">
+      <h3 id="confirmTitle" style="margin:0 0 8px 0; font-size:18px;">確認操作</h3>
+      <p id="confirmMessage" style="margin:0 0 20px 0; font-size:14px; color:var(--text-secondary); line-height:1.6; white-space:pre-wrap;"></p>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="resolveConfirmModal(false)">取消</button>
+        <button class="btn btn-primary" id="confirmOkBtn" onclick="resolveConfirmModal(true)">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 行內文字修改視窗 ==================== -->
+  <div id="promptModal" class="modal" style="z-index: 1220;">
+    <div class="modal-box" style="max-width: 440px; padding: 22px 20px;">
+      <h3 id="promptTitle" style="margin:0 0 12px 0; font-size:17px;">修改內容</h3>
+      <input type="text" id="promptInput" placeholder="請輸入文字...">
+      <div class="row" style="margin-top: 6px;">
+        <button class="btn btn-secondary" onclick="resolvePromptModal(null)">取消</button>
+        <button class="btn btn-primary" onclick="resolvePromptModal(document.getElementById('promptInput').value)">儲存</button>
       </div>
     </div>
   </div>
@@ -791,19 +1840,23 @@
   }
   const AZURE_REGION = "eastasia";
 
-  // 選填：如想同 Azure 一樣直接寫死 Gemini API Key（唔使每部機再填），可貼喺下面引號內
+  // 選填：如想同 Azure 一樣直接寫死 Gemini API Key，可貼喺下面引號內
   const GEMINI_API_KEY_DEFAULT = "";
   // ==========================================
 
   const PLAY_SETTINGS_STORAGE_KEY = 'dictation_play_settings_v22';
+  const UI_PREFS_STORAGE_KEY = 'dictation_ui_prefs_v25';
   const MAX_AUDIO_CACHE_SIZE = 100;
 
   let dictations = JSON.parse(localStorage.getItem('dictations')) || [];
-  let currentDictation = null;   
-  let activeSentenceIndices = []; 
+  let currentDictation = null;
+  let activeSentenceIndices = [];
   let tempSelectedIndices = [];
-  let currentPlayingIndex = 0;   
-  
+  let currentPlayingIndex = 0;
+
+  let homeLangFilter = 'all';
+  let isKaiFontEnabled = false;
+
   let isPlayingAuto = false;
   let currentAudioResolve = null;
   let playRequestId = 0;
@@ -817,7 +1870,7 @@
   let cropper = null;
   let currentCropOriginalSrc = '';
   let currentCropSrc = '';
-  let ocrLayoutMode = 'paragraph'; // 'paragraph' | 'list'
+  let ocrLayoutMode = 'paragraph';
 
   let isTextHidden = false;
   let shareUrl = "";
@@ -837,6 +1890,15 @@
   let selectedCutIndices = new Set();
   let splitCharMode = false;
 
+  // 自訂彈窗 Promise 控制
+  let pinResolve = null;
+  let currentPinBuffer = '';
+  let confirmResolve = null;
+  let promptResolve = null;
+
+  const PLAY_ICON_SVG = '<svg class="icon icon-lg" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor" stroke="none"/></svg>';
+  const PAUSE_ICON_SVG = '<svg class="icon icon-lg" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/></svg>';
+
   const voiceMap = {
     'zh-HK': { female: 'zh-HK-HiuMaanNeural', male: 'zh-HK-WanLungNeural' },
     'zh-CN': { female: 'zh-CN-XiaoxiaoNeural', male: 'zh-CN-YunxiNeural' },
@@ -851,22 +1913,204 @@
   window.onload = () => {
     document.getElementById('parentPin').value = localStorage.getItem('parent_pin') || '1234';
     document.getElementById('geminiApiKey').value = localStorage.getItem('gemini_api_key') || '';
+    loadUiPrefs();
     loadPlaySettings();
     checkUrlImport();
     renderList();
   };
 
+  // ===== 🌟 Toast 輕提示與自訂原生風格彈窗 =====
+  function showToast(msg, duration = 2200) {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast-pill';
+    el.innerText = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-8px)';
+      setTimeout(() => el.remove(), 260);
+    }, duration);
+  }
+
+  function showConfirm(title, message, okText = '確定', isDanger = false) {
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+      document.getElementById('confirmTitle').innerText = title;
+      document.getElementById('confirmMessage').innerText = message;
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.innerText = okText;
+      okBtn.className = isDanger ? 'btn btn-danger' : 'btn btn-primary';
+      document.getElementById('confirmModal').classList.add('active');
+    });
+  }
+
+  function resolveConfirmModal(val) {
+    document.getElementById('confirmModal').classList.remove('active');
+    if (confirmResolve) {
+      const fn = confirmResolve;
+      confirmResolve = null;
+      fn(val);
+    }
+  }
+
+  function showPromptModal(title, defaultValue = '') {
+    return new Promise((resolve) => {
+      promptResolve = resolve;
+      document.getElementById('promptTitle').innerText = title;
+      const input = document.getElementById('promptInput');
+      input.value = defaultValue;
+      document.getElementById('promptModal').classList.add('active');
+      setTimeout(() => { input.focus(); input.select(); }, 80);
+    });
+  }
+
+  function resolvePromptModal(val) {
+    document.getElementById('promptModal').classList.remove('active');
+    if (promptResolve) {
+      const fn = promptResolve;
+      promptResolve = null;
+      fn(val);
+    }
+  }
+
+  // ===== 🌟 外觀主題與楷體設定 =====
+  function loadUiPrefs() {
+    let prefs = { theme: 'light', kaiFont: false };
+    try {
+      const saved = JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY));
+      if (saved) prefs = { ...prefs, ...saved };
+    } catch (e) {}
+    applyTheme(prefs.theme, false);
+    isKaiFontEnabled = Boolean(prefs.kaiFont);
+    syncKaiFontUI();
+  }
+
+  function saveUiPrefs(partial) {
+    let current = { theme: document.body.getAttribute('data-theme') || 'light', kaiFont: isKaiFontEnabled };
+    const next = { ...current, ...partial };
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify(next));
+  }
+
+  function applyTheme(theme, save = false) {
+    document.body.setAttribute('data-theme', theme);
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.content = theme === 'dark' ? '#000000' : (theme === 'warm' ? '#F7F3EA' : '#F5F6FA');
+    }
+    ['Light', 'Warm', 'Dark'].forEach(t => {
+      const el = document.getElementById('themeBtn' + t);
+      if (el) el.classList.toggle('active', t.toLowerCase() === theme);
+    });
+    if (save) {
+      saveUiPrefs({ theme });
+      showToast(theme === 'dark' ? '已切換夜間深色模式' : (theme === 'warm' ? '已切換護眼米白模式' : '已切換極簡純白模式'));
+    }
+  }
+
+  function toggleKaiFont() {
+    isKaiFontEnabled = !isKaiFontEnabled;
+    syncKaiFontUI();
+    saveUiPrefs({ kaiFont: isKaiFontEnabled });
+    showToast(isKaiFontEnabled ? '已切換楷體字型' : '已切換系統字型');
+  }
+
+  function syncKaiFontUI() {
+    const list = document.getElementById('sentenceCardList');
+    const btn = document.getElementById('kaiToggleBtn');
+    if (list) list.classList.toggle('font-kai', isKaiFontEnabled);
+    if (btn) btn.classList.toggle('active-chip', isKaiFontEnabled);
+  }
+
+  // ===== 🌟 iOS 風格家長 PIN 密碼驗證 =====
+  function getParentPin() {
+    const raw = (localStorage.getItem('parent_pin') || '1234').replace(/\D/g, '');
+    return raw.length === 4 ? raw : '1234';
+  }
+
+  function verifyParentPin(actionName) {
+    return new Promise((resolve) => {
+      pinResolve = resolve;
+      currentPinBuffer = '';
+      document.getElementById('pinModalAction').innerText = `${actionName} · 請輸入 4 位數字密碼`;
+      document.getElementById('pinErrorMsg').innerText = '';
+      updatePinDotsUI();
+      document.getElementById('pinModal').classList.add('active');
+    });
+  }
+
+  function updatePinDotsUI() {
+    const dots = document.querySelectorAll('#pinDots .pin-dot');
+    dots.forEach((dot, idx) => dot.classList.toggle('filled', idx < currentPinBuffer.length));
+  }
+
+  function pressPinKey(digit) {
+    if (currentPinBuffer.length >= 4) return;
+    currentPinBuffer += digit;
+    document.getElementById('pinErrorMsg').innerText = '';
+    updatePinDotsUI();
+
+    if (currentPinBuffer.length === 4) {
+      const entered = currentPinBuffer;
+      const target = getParentPin();
+      setTimeout(() => {
+        if (entered === target) {
+          closePinModal(true);
+        } else if (entered === '0000') {
+          localStorage.setItem('parent_pin', '1234');
+          document.getElementById('parentPin').value = '1234';
+          showToast('✅ 密碼已重置為預設 1234');
+          closePinModal(true);
+        } else {
+          const dotsWrap = document.getElementById('pinDots');
+          dotsWrap.classList.remove('shake');
+          void dotsWrap.offsetWidth;
+          dotsWrap.classList.add('shake');
+          document.getElementById('pinErrorMsg').innerText = '密碼錯誤，請再試一次';
+          currentPinBuffer = '';
+          updatePinDotsUI();
+        }
+      }, 120);
+    }
+  }
+
+  function backspacePinKey() {
+    if (currentPinBuffer.length > 0) {
+      currentPinBuffer = currentPinBuffer.slice(0, -1);
+      updatePinDotsUI();
+    }
+  }
+
+  function cancelPinModal() { closePinModal(false); }
+
+  function closePinModal(result) {
+    document.getElementById('pinModal').classList.remove('active');
+    currentPinBuffer = '';
+    updatePinDotsUI();
+    if (pinResolve) {
+      const fn = pinResolve;
+      pinResolve = null;
+      fn(result);
+    }
+  }
+
+  // ===== 🌟 系統與播放設定 =====
   function getActiveGeminiKey() {
     const stored = (localStorage.getItem('gemini_api_key') || '').trim();
     return stored || (GEMINI_API_KEY_DEFAULT || '').trim();
   }
 
   function saveConfig(returnHome = false) {
-    const pin = document.getElementById('parentPin').value.trim() || '1234';
+    const rawPin = document.getElementById('parentPin').value.replace(/\D/g, '');
+    if (rawPin.length !== 4) {
+      showToast('⚠️ 家長密碼需為 4 位數字');
+      return;
+    }
     const geminiKey = document.getElementById('geminiApiKey').value.trim();
-    localStorage.setItem('parent_pin', pin);
+    localStorage.setItem('parent_pin', rawPin);
     localStorage.setItem('gemini_api_key', geminiKey);
-    alert('✅ 設定已成功儲存！');
+    showToast('✅ 設定已儲存');
     if (returnHome) showPage('home-screen');
   }
 
@@ -923,7 +2167,7 @@
       URL.revokeObjectURL(url);
     }
     audioCache.clear();
-    if (showNotice) alert('🧹 已清除所有暫存語音檔案！');
+    if (showNotice) showToast('🧹 已清除暫存語音快取');
   }
 
   function setAudioCache(key, objectUrl) {
@@ -943,7 +2187,7 @@
     }
   }
 
-  function checkUrlImport() {
+  async function checkUrlImport() {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.has('v3')) {
       try {
@@ -955,68 +2199,65 @@
             const importTitle = parts[0];
             const importLang = parts[1];
             const importContent = parts.slice(2).join('|||');
-            if (confirm(`📬 收到一份新的默書：\n「${importTitle}」\n\n請問是否要匯入到你的清單中？`)) {
+            const ok = await showConfirm('收到分享默書', `「${importTitle}」\n\n是否要匯入到你的清單中？`, '立即匯入');
+            if (ok) {
               dictations.unshift({ id: Date.now(), title: importTitle, lang: importLang, content: importContent });
               localStorage.setItem('dictations', JSON.stringify(dictations));
-              alert('✅ 成功匯入默書！');
-              renderList(); 
+              showToast('✅ 成功匯入默書');
+              renderList();
             }
             window.history.replaceState({}, document.title, window.location.pathname);
           }
         }
       } catch(e) { console.error('匯入解析失敗', e); }
-      return;
     }
   }
 
-  function getParentPin() { return localStorage.getItem('parent_pin') || '1234'; }
-
-  function verifyParentPin(actionName) {
-    const currentPin = getParentPin();
-    const input = prompt(`🔒 ${actionName}：請輸入家長解鎖密碼`);
-    if (input === currentPin) { return true; } 
-    else if (input === '0000') {
-      localStorage.setItem('parent_pin', '1234');
-      document.getElementById('parentPin').value = '1234';
-      alert('✅ 密碼已成功重置為預設的 1234！');
-      return true;
-    } else if (input !== null) { alert('❌ 密碼錯誤，拒絕存取！'); }
-    return false;
-  }
-
-  function checkAndShowSettings() {
-    if (verifyParentPin('系統設定')) {
+  async function checkAndShowSettings() {
+    if (await verifyParentPin('系統設定')) {
       document.getElementById('parentPin').value = getParentPin();
       document.getElementById('geminiApiKey').value = localStorage.getItem('gemini_api_key') || '';
       showPage('settings-screen');
     }
   }
-  function toggleHideText() {
-    if(!isTextHidden) { isTextHidden = true; } 
-    else { if(verifyParentPin('顯示文字')) isTextHidden = false; else return; }
+
+  async function toggleHideText() {
+    if (!isTextHidden) {
+      isTextHidden = true;
+      showToast('已隱藏默書文字');
+    } else {
+      if (await verifyParentPin('顯示答案')) {
+        isTextHidden = false;
+      } else {
+        return;
+      }
+    }
     updateDetailUI();
   }
-  function checkAndOpenSentenceSelection() {
-    if(isTextHidden && !verifyParentPin('進入溫習模式')) return;
+
+  async function checkAndOpenSentenceSelection() {
+    if (isTextHidden && !(await verifyParentPin('更改溫習範圍'))) return;
     openSentenceSelection();
   }
-  function editCurrentDictation() {
-    if(!currentDictation) return;
-    if(isTextHidden && !verifyParentPin('編輯默書')) return;
+
+  async function editCurrentDictation() {
+    if (!currentDictation) return;
+    document.getElementById('headerDropdown').classList.remove('active');
+    if (isTextHidden && !(await verifyParentPin('編輯默書'))) return;
     openEditScreen(currentDictation.id);
   }
 
-  function deleteCurrentDictation() {
-    if(!currentDictation) return;
+  async function deleteCurrentDictation() {
+    if (!currentDictation) return;
     document.getElementById('headerDropdown').classList.remove('active');
-    setTimeout(() => {
-        if(confirm(`確定要刪除「${currentDictation.title}」嗎？`)) {
-          dictations = dictations.filter(d => String(d.id) !== String(currentDictation.id));
-          localStorage.setItem('dictations', JSON.stringify(dictations));
-          renderList();
-          showPage('home-screen');
-        }
-    }, 50);
+    const ok = await showConfirm('刪除默書', `確定要刪除「${currentDictation.title}」嗎？此操作無法復原。`, '刪除', true);
+    if (ok) {
+      dictations = dictations.filter(d => String(d.id) !== String(currentDictation.id));
+      localStorage.setItem('dictations', JSON.stringify(dictations));
+      renderList();
+      showPage('home-screen');
+      showToast('已刪除默書');
+    }
   }
 
   // ===== 🌟 單一極簡 QR Code：Base32 純大寫 Alphanumeric 編碼 + 雲端雙重加速 =====
@@ -1032,9 +2273,7 @@
         bits -= 5;
       }
     }
-    if (bits > 0) {
-      output += B32_ALPHABET[(value << (5 - bits)) & 31];
-    }
+    if (bits > 0) output += B32_ALPHABET[(value << (5 - bits)) & 31];
     return output;
   }
 
@@ -1083,10 +2322,11 @@
   }
 
   async function openShareModal() {
-    if(!currentDictation) return;
-    if(isTextHidden && !verifyParentPin('分享默書')) return;
+    if (!currentDictation) return;
+    document.getElementById('headerDropdown').classList.remove('active');
+    if (isTextHidden && !(await verifyParentPin('分享默書'))) return;
     
-    const rawData = currentDictation.title + "|||" + (currentDictation.lang||'zh') + "|||" + currentDictation.content;
+    const rawData = currentDictation.title + "|||" + (currentDictation.lang || 'zh') + "|||" + currentDictation.content;
     const compressedData = LZString.compressToEncodedURIComponent(rawData);
     const baseUrl = window.location.href.split('?')[0]; 
     shareUrl = `${baseUrl}?v3=${compressedData}`;
@@ -1094,15 +2334,12 @@
     document.getElementById('shareTitle').innerText = currentDictation.title;
     document.getElementById('shareWordCount').innerText = `${getSentences(currentDictation.content).length} 個詞語 / 段落`;
     document.getElementById('shareUrlDisplayBox').innerText = shareUrl;
-
     document.getElementById('shareModal').classList.add('active');
-    document.getElementById('headerDropdown').classList.remove('active');
 
     const alphaPayload = compressToAlphanumericQR(rawData);
     renderCrispSingleQR(alphaPayload);
     const hintDiv = document.getElementById('qrModeHint');
-    hintDiv.style.color = "#28a745";
-    hintDiv.innerText = "✨ 已套用 Alphanumeric 純大寫極限編碼，單一碼不拆頁！";
+    hintDiv.innerText = "✨ 單一高密度條碼，極速掃描免拆頁";
 
     if (rawData.length > 80) {
       try {
@@ -1115,7 +2352,7 @@
           const json = await res.json();
           if (json && json.key) {
             renderCrispSingleQR("DICBB:" + json.key.toUpperCase() + ":" + json.key);
-            hintDiv.innerText = "🌟 已自動升級為「雲端超極簡碼」，格仔極大、一秒即掃！";
+            hintDiv.innerText = "🌟 已自動升級為雲端超極簡碼，格仔極大一秒即掃";
           }
         }
       } catch (err) {}
@@ -1123,26 +2360,28 @@
   }
 
   function closeShareModal() { document.getElementById('shareModal').classList.remove('active'); }
-  function copyShareLink() { navigator.clipboard.writeText(shareUrl).then(() => { alert('📋 已複製專屬分享連結！可以直接貼上給朋友。'); }); }
+  function copyShareLink() {
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      showToast('📋 已複製一鍵匯入連結');
+    });
+  }
 
+  // ===== 🌟 音訊解鎖與 WakeLock =====
   function unlockAudioEngine() {
     if (!audioUnlocked) {
       globalAudio.src = "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU5LjI3LjEwMAAAAAAAAAAAAAAA//NXQAAAAAAASW5mbwAAAA8AAAAEAAABIwBRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpv/zV0AAADQAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
       let p = globalAudio.play();
-      if(p !== undefined) { p.catch(e => {}); }
+      if (p !== undefined) { p.catch(e => {}); }
       audioUnlocked = true;
     }
   }
 
-  // ===== 🌟 WakeLock 防止自動默書期間熄屏 =====
   async function requestWakeLock() {
     if ('wakeLock' in navigator && wakeLock === null) {
       try {
         wakeLock = await navigator.wakeLock.request('screen');
         wakeLock.addEventListener('release', () => { wakeLock = null; });
-      } catch (err) {
-        console.log('WakeLock unavailable:', err);
-      }
+      } catch (err) {}
     }
   }
 
@@ -1160,10 +2399,12 @@
     }
   });
 
+  // ===== 🌟 頁面導航與首頁清單 =====
   function showPage(pageId) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.getElementById(pageId).classList.add('active');
     document.getElementById('headerDropdown').classList.remove('active');
+    window.scrollTo(0, 0);
     
     if (isPlayingAuto) {
       isPlayingAuto = false;
@@ -1171,36 +2412,72 @@
     }
     stopAudio();
     releaseWakeLock();
+    setCountdownBar(0, false);
 
     const ps = document.getElementById('playStatus');
-    if(ps) ps.innerText = '';
+    if (ps) ps.innerText = '準備就緒';
   }
 
   function toggleHeaderMenu() { document.getElementById('headerDropdown').classList.toggle('active'); }
 
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById('headerDropdown');
+    if (menu && menu.classList.contains('active') && !e.target.closest('#headerDropdown') && !e.target.closest('.header-btn')) {
+      menu.classList.remove('active');
+    }
+  });
+
   function getSentences(content) {
-    if(!content) return [];
+    if (!content) return [];
     return content.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 0);
+  }
+
+  function setHomeFilter(lang) {
+    homeLangFilter = lang;
+    document.getElementById('filterAll').classList.toggle('active', lang === 'all');
+    document.getElementById('filterZh').classList.toggle('active', lang === 'zh');
+    document.getElementById('filterEn').classList.toggle('active', lang === 'en');
+    renderList();
   }
 
   function renderList() {
     const listDiv = document.getElementById('dictation-list');
+    const keyword = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
     listDiv.innerHTML = '';
+
+    const filtered = dictations.filter(d => {
+      const langOk = (homeLangFilter === 'all') || ((d.lang || 'zh') === homeLangFilter);
+      if (!langOk) return false;
+      if (!keyword) return true;
+      return (d.title || '').toLowerCase().includes(keyword) || (d.content || '').toLowerCase().includes(keyword);
+    });
     
-    if(dictations.length === 0) {
-      listDiv.innerHTML = '<p style="color:#888; text-align:center; padding: 40px 0;">目前沒有默書紀錄<br>請點擊下方按鈕新增！</p>';
+    if (filtered.length === 0) {
+      listDiv.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <h3>${dictations.length === 0 ? '尚未有默書紀錄' : '找不到相符的默書'}</h3>
+          <p>${dictations.length === 0 ? '點擊右下角「新增默書」，拍照或貼上即可開始' : '試試換個關鍵字或切換科目分類'}</p>
+        </div>
+      `;
       return;
     }
 
-    dictations.forEach(d => {
+    filtered.forEach(d => {
       const sentences = getSentences(d.content);
+      const isEn = d.lang === 'en';
       listDiv.innerHTML += `
         <div class="dictation-item" onclick="openDetailScreen('${d.id}')">
-          <div>
+          <div class="dictation-item-main">
             <div class="dictation-item-title">${escapeXml(d.title)}</div>
-            <div class="dictation-item-sub">共 ${sentences.length} 句 | 語言: ${d.lang === 'en' ? '英文' : '中文'}</div>
+            <div class="dictation-meta-row">
+              <span class="lang-pill ${isEn ? 'en' : 'zh'}">${isEn ? '英文' : '中文'}</span>
+              <span class="dictation-count">共 ${sentences.length} 項</span>
+            </div>
           </div>
-          <div style="font-size: 20px; color: var(--primary);">❯</div>
+          <svg class="icon icon-sm chevron-muted" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       `;
     });
@@ -1208,97 +2485,124 @@
 
   function openDetailScreen(id) {
     currentDictation = dictations.find(d => String(d.id) === String(id));
-    if(!currentDictation) { alert('⚠️ 找不到這份默書紀錄！'); return; }
+    if (!currentDictation) { showToast('⚠️ 找不到這份默書紀錄'); return; }
 
-    const titleEl = document.getElementById('detailTitle');
-    if(titleEl) titleEl.innerText = currentDictation.title;
-    
+    document.getElementById('detailTitle').innerText = currentDictation.title;
     const sentences = getSentences(currentDictation.content);
     activeSentenceIndices = sentences.map((_, i) => i);
     currentPlayingIndex = 0;
 
     const saved = getStoredPlaySettings();
     const vAccent = document.getElementById('voiceAccent');
-    if(vAccent) {
+    if (vAccent) {
       vAccent.value = (currentDictation.lang === 'en') ? saved.enAccent : saved.zhAccent;
     }
 
-    const ps = document.getElementById('playStatus');
-    if(ps) ps.innerText = '';
-    
+    document.getElementById('playStatus').innerText = '準備就緒';
+    setCountdownBar(0, false);
     updatePlayBtnUI(false);
+    syncKaiFontUI();
     updateDetailUI();
     showPage('detail-screen');
   }
 
-  function updateDetailUI() {
-    if(!currentDictation) return;
+  function updateDetailUI(scrollActiveIntoView = false) {
+    if (!currentDictation) return;
     const sentences = getSentences(currentDictation.content);
     
-    const badge = document.getElementById('selectedCountBadge');
-    if(badge) badge.innerText = `${activeSentenceIndices.length}/${sentences.length}`;
+    document.getElementById('selectedCountBadge').innerText = `${activeSentenceIndices.length}/${sentences.length}`;
+
+    const hideBtn = document.getElementById('hideTextBtn');
+    const hideLabel = document.getElementById('hideTextLabel');
+    if (hideBtn && hideLabel) {
+      hideBtn.classList.toggle('active-chip', isTextHidden);
+      hideLabel.innerText = isTextHidden ? '顯示文字' : '隱藏文字';
+    }
 
     const voiceSelect = document.getElementById('voiceAccent');
     let accentText = "預設";
-    if(voiceSelect && voiceSelect.options && voiceSelect.options.length > 0 && voiceSelect.selectedIndex >= 0) {
-        accentText = voiceSelect.options[voiceSelect.selectedIndex].text.split(' ')[0];
+    if (voiceSelect && voiceSelect.options.length > 0 && voiceSelect.selectedIndex >= 0) {
+      accentText = voiceSelect.options[voiceSelect.selectedIndex].text.split(' ')[0];
     }
     
-    const speedEl = document.getElementById('setupSpeed');
-    const modeEl = document.getElementById('playMode');
-    const speed = speedEl ? speedEl.value : '0.8';
-    const modeText = (modeEl && modeEl.value === 'auto') ? '自動模式' : '手動模式';
-    
-    const summary = document.getElementById('settingsSummaryText');
-    if(summary) summary.innerText = `${modeText} | ${accentText} | ${speed}x速`;
+    const speed = document.getElementById('setupSpeed')?.value || '0.8';
+    const modeText = (document.getElementById('playMode')?.value === 'auto') ? '自動默書' : '手動模式';
+    document.getElementById('settingsSummaryText').innerText = `${modeText} · ${accentText} · ${speed}x 語速`;
 
     const container = document.getElementById('sentenceCardList');
-    if(container) {
-        container.innerHTML = '';
-        sentences.forEach((sText, idx) => {
-          const isSelected = activeSentenceIndices.includes(idx);
-          if(!isSelected) return; 
+    container.innerHTML = '';
+    sentences.forEach((sText, idx) => {
+      if (!activeSentenceIndices.includes(idx)) return;
+      const activePos = activeSentenceIndices.indexOf(idx);
+      const isActive = (activePos === currentPlayingIndex);
 
-          const activePos = activeSentenceIndices.indexOf(idx);
-          const isActive = (activePos === currentPlayingIndex);
+      container.innerHTML += `
+        <div class="sentence-card ${isActive ? 'active' : ''}" id="sentence-card-${activePos}" onclick="selectSentenceToPlay(${activePos})">
+          <div class="sentence-num">${idx + 1}</div>
+          <div class="sentence-text ${isTextHidden ? 'blur-text' : ''}">${escapeXml(sText)}</div>
+          <div class="sentence-card-actions">
+            <button class="mini-audio-btn" onclick="event.stopPropagation(); selectSentenceToPlaySlowly(${activePos})" title="逐字慢讀">🐌</button>
+            <button class="mini-audio-btn" onclick="event.stopPropagation(); selectSentenceToPlay(${activePos})" title="正常朗讀">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+    });
 
-          container.innerHTML += `
-            <div class="sentence-card ${isActive ? 'active' : ''}" onclick="selectSentenceToPlay(${activePos})">
-              <div class="sentence-num">${idx + 1}.</div>
-              <div class="sentence-text ${isTextHidden ? 'blur-text' : ''}">${escapeXml(sText)}</div>
-              <div style="display:flex; gap:10px;">
-                  <div class="sentence-audio-btn" style="font-size:20px;" onclick="event.stopPropagation(); selectSentenceToPlaySlowly(${activePos})" title="🐌 逐字慢讀">🐌</div>
-                  <div class="sentence-audio-btn" onclick="event.stopPropagation(); selectSentenceToPlay(${activePos})" title="正常發聲">🔊</div>
-              </div>
-            </div>
-          `;
-        });
+    if (scrollActiveIntoView) {
+      const activeEl = document.getElementById(`sentence-card-${currentPlayingIndex}`);
+      if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
 
-  function selectSentenceToPlay(pos) { unlockAudioEngine(); if (isPlayingAuto) togglePlayPause(); currentPlayingIndex = pos; updateDetailUI(); playCurrentSentence(false); }
-  function selectSentenceToPlaySlowly(pos) { unlockAudioEngine(); if (isPlayingAuto) togglePlayPause(); currentPlayingIndex = pos; updateDetailUI(); playCurrentSentence(true); }
+  function setCountdownBar(percent, visible) {
+    const wrap = document.getElementById('countdownBarWrap');
+    const fill = document.getElementById('countdownBarFill');
+    if (!wrap || !fill) return;
+    wrap.style.display = visible ? 'block' : 'none';
+    if (visible) fill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+  }
+
+  function selectSentenceToPlay(pos) {
+    unlockAudioEngine();
+    if (isPlayingAuto) togglePlayPause();
+    currentPlayingIndex = pos;
+    updateDetailUI(false);
+    playCurrentSentence(false);
+  }
+
+  function selectSentenceToPlaySlowly(pos) {
+    unlockAudioEngine();
+    if (isPlayingAuto) togglePlayPause();
+    currentPlayingIndex = pos;
+    updateDetailUI(false);
+    playCurrentSentence(true);
+  }
 
   function prevSentence() {
     unlockAudioEngine();
-    if(activeSentenceIndices.length === 0) return;
+    if (activeSentenceIndices.length === 0) return;
     if (isPlayingAuto) { forcePrevInAuto = true; stopAudio(); return; }
-    if(currentPlayingIndex > 0) currentPlayingIndex--; else currentPlayingIndex = activeSentenceIndices.length - 1;
-    updateDetailUI(); playCurrentSentence(false);
+    currentPlayingIndex = (currentPlayingIndex > 0) ? currentPlayingIndex - 1 : activeSentenceIndices.length - 1;
+    updateDetailUI(true);
+    playCurrentSentence(false);
   }
 
   function nextSentence() {
     unlockAudioEngine();
-    if(activeSentenceIndices.length === 0) return;
+    if (activeSentenceIndices.length === 0) return;
     if (isPlayingAuto) { forceNextInAuto = true; stopAudio(); return; }
-    if(currentPlayingIndex < activeSentenceIndices.length - 1) currentPlayingIndex++; else currentPlayingIndex = 0;
-    updateDetailUI(); playCurrentSentence(false);
+    currentPlayingIndex = (currentPlayingIndex < activeSentenceIndices.length - 1) ? currentPlayingIndex + 1 : 0;
+    updateDetailUI(true);
+    playCurrentSentence(false);
   }
 
   function updatePlayBtnUI(isPlaying) {
     const btn = document.getElementById('mainPlayBtn');
-    if(!btn) return;
-    if (isPlaying) { btn.innerHTML = '⏸'; btn.classList.add('playing'); } else { btn.innerHTML = '▶'; btn.classList.remove('playing'); }
+    if (!btn) return;
+    btn.innerHTML = isPlaying ? PAUSE_ICON_SVG : PLAY_ICON_SVG;
+    btn.classList.toggle('playing', isPlaying);
   }
 
   function stopAudio() {
@@ -1308,9 +2612,7 @@
       globalAudio.onerror = null;
       globalAudio.pause();
     }
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (currentAudioResolve) {
       const res = currentAudioResolve;
       currentAudioResolve = null;
@@ -1319,7 +2621,7 @@
   }
 
   function togglePlayPause() {
-    unlockAudioEngine(); 
+    unlockAudioEngine();
     const playMode = document.getElementById('playMode').value;
     const ps = document.getElementById('playStatus');
     
@@ -1328,79 +2630,90 @@
         isPlayingAuto = false;
         stopAudio();
         releaseWakeLock();
+        setCountdownBar(0, false);
         updatePlayBtnUI(false);
-        if(ps) ps.innerText = '⏸ 已暫停自動播放';
+        if (ps) ps.innerText = '已暫停自動播放';
       } else {
-        if(activeSentenceIndices.length === 0) return;
+        if (activeSentenceIndices.length === 0) return;
         isPlayingAuto = true;
         updatePlayBtnUI(true);
         runAutoPlayLoop();
       }
     } else {
-      if(activeSentenceIndices.length === 0) return;
-      if(ps) ps.innerText = '🔊 手動播放中';
+      if (activeSentenceIndices.length === 0) return;
+      if (ps) ps.innerText = `正在朗讀第 ${currentPlayingIndex + 1}/${activeSentenceIndices.length} 項`;
       playCurrentSentence(false);
     }
   }
 
   async function runAutoPlayLoop() {
     const repeats = parseInt(document.getElementById('setupRepeat').value) || 2;
-    const delay = parseInt(document.getElementById('setupDelay').value) || 5;
+    const delay = parseInt(document.getElementById('setupDelay').value) || 8;
 
     try {
       await requestWakeLock();
 
       while (isPlayingAuto && currentPlayingIndex < activeSentenceIndices.length) {
-        forceNextInAuto = false; forcePrevInAuto = false; updateDetailUI();
+        forceNextInAuto = false;
+        forcePrevInAuto = false;
+        setCountdownBar(0, false);
+        updateDetailUI(true);
 
         for (let r = 0; r < repeats; r++) {
           if (!isPlayingAuto || forceNextInAuto || forcePrevInAuto) break;
-          const ps = document.getElementById('playStatus');
-          if(ps) ps.innerText = `🔊 正在朗讀 (第 ${r + 1}/${repeats} 次)`;
+          document.getElementById('playStatus').innerText = `正在朗讀第 ${currentPlayingIndex + 1}/${activeSentenceIndices.length} 項（第 ${r + 1}/${repeats} 次）`;
           await playCurrentSentence(false);
           if (!isPlayingAuto || forceNextInAuto || forcePrevInAuto) break;
-          if (r < repeats - 1) await sleep(1200); 
+          if (r < repeats - 1) await sleep(1100);
         }
 
         if (!isPlayingAuto) break;
         if (forceNextInAuto) {
-          if (currentPlayingIndex < activeSentenceIndices.length - 1) { currentPlayingIndex++; } 
-          else { isPlayingAuto = false; updatePlayBtnUI(false); const ps = document.getElementById('playStatus'); if(ps) ps.innerText = '🎉 默書播放完畢！'; break; }
+          if (currentPlayingIndex < activeSentenceIndices.length - 1) currentPlayingIndex++;
+          else { isPlayingAuto = false; updatePlayBtnUI(false); document.getElementById('playStatus').innerText = '🎉 默書播放完畢！'; break; }
           continue;
         }
         if (forcePrevInAuto) {
-          if (currentPlayingIndex > 0) { currentPlayingIndex--; } else { currentPlayingIndex = activeSentenceIndices.length - 1; }
+          currentPlayingIndex = (currentPlayingIndex > 0) ? currentPlayingIndex - 1 : activeSentenceIndices.length - 1;
           continue;
         }
 
         if (currentPlayingIndex < activeSentenceIndices.length - 1) {
-          let waited = 0; let totalWaitMs = delay * 1000;
+          let waited = 0;
+          const totalWaitMs = delay * 1000;
           while (waited < totalWaitMs && isPlayingAuto && !forceNextInAuto && !forcePrevInAuto) {
-              let remaining = ((totalWaitMs - waited) / 1000).toFixed(1);
-              const ps = document.getElementById('playStatus');
-              if(ps) ps.innerText = `✍️ 請書寫... 停頓倒數 ${remaining} 秒`;
-              await sleep(100); waited += 100;
+            const remaining = ((totalWaitMs - waited) / 1000).toFixed(1);
+            const pct = ((totalWaitMs - waited) / totalWaitMs) * 100;
+            document.getElementById('playStatus').innerText = `✍️ 請書寫... 剩餘 ${remaining} 秒`;
+            setCountdownBar(pct, true);
+            await sleep(100);
+            waited += 100;
           }
+          setCountdownBar(0, false);
           if (!isPlayingAuto) break;
           if (forceNextInAuto) { currentPlayingIndex++; continue; }
-          if (forcePrevInAuto) { if(currentPlayingIndex > 0) currentPlayingIndex--; else currentPlayingIndex = activeSentenceIndices.length - 1; continue; }
+          if (forcePrevInAuto) { currentPlayingIndex = (currentPlayingIndex > 0) ? currentPlayingIndex - 1 : activeSentenceIndices.length - 1; continue; }
           currentPlayingIndex++;
         } else {
-          isPlayingAuto = false; updatePlayBtnUI(false);
-          const ps = document.getElementById('playStatus'); if(ps) ps.innerText = '🎉 默書播放完畢！'; break;
+          isPlayingAuto = false;
+          updatePlayBtnUI(false);
+          document.getElementById('playStatus').innerText = '🎉 默書播放完畢！';
+          showToast('🎉 今次默書全部播放完畢！');
+          break;
         }
       }
     } finally {
       releaseWakeLock();
+      setCountdownBar(0, false);
       const finalPs = document.getElementById('playStatus');
       if (!isPlayingAuto && finalPs && !finalPs.innerText.includes('完畢')) {
         updatePlayBtnUI(false);
-        finalPs.innerText = '⏸ 已暫停';
+        finalPs.innerText = '已暫停';
       }
     }
   }
 
-  // ===== 🌟 語音播放核心 (內建 Audio Cache + 本機 speechSynthesis 備援) =====
+  // ===== 🌟 語音播放核心 (Audio Cache + 本機 speechSynthesis 備援) =====
   function playAudioFromUrl(audioUrl, reqId, resolve) {
     if (reqId !== playRequestId) {
       if (currentAudioResolve === resolve) currentAudioResolve = null;
@@ -1417,7 +2730,7 @@
       if (document.getElementById('playMode').value === 'manual') {
         updatePlayBtnUI(false);
         const ps = document.getElementById('playStatus');
-        if (ps && reqId === playRequestId) ps.innerText = '準備就緒';
+        if (ps && reqId === playRequestId) ps.innerText = `第 ${currentPlayingIndex + 1}/${activeSentenceIndices.length} 項 · 準備就緒`;
       }
       if (currentAudioResolve === resolve) currentAudioResolve = null;
       resolve();
@@ -1425,11 +2738,7 @@
 
     globalAudio.onended = finish;
     globalAudio.onerror = finish;
-
-    globalAudio.play().catch(e => {
-      console.error("Audio Playback Error:", e);
-      finish();
-    });
+    globalAudio.play().catch(e => { console.error("Audio Playback Error:", e); finish(); });
   }
 
   function speakWithBrowserFallback(sentenceText, accent, baseSpeed, isWordByWord, readPunc, reqId, resolve) {
@@ -1443,9 +2752,7 @@
     window.speechSynthesis.cancel();
     let spokenText = readPunc && !isWordByWord ? transformPunctuation(sentenceText, accent) : sentenceText;
     if (isWordByWord) {
-      spokenText = accent.startsWith('en')
-        ? sentenceText.split(/\s+/).join(', ')
-        : sentenceText.split('').join('，');
+      spokenText = accent.startsWith('en') ? sentenceText.split(/\s+/).join(', ') : sentenceText.split('').join('，');
     }
 
     const utter = new SpeechSynthesisUtterance(spokenText);
@@ -1459,15 +2766,14 @@
 
     if (document.getElementById('playMode').value === 'manual') {
       updatePlayBtnUI(true);
-      const ps = document.getElementById('playStatus');
-      if (ps) ps.innerText = '🔊 本機離線語音朗讀中';
+      document.getElementById('playStatus').innerText = '本機離線語音朗讀中';
     }
 
     const finish = () => {
       if (document.getElementById('playMode').value === 'manual') {
         updatePlayBtnUI(false);
         const ps = document.getElementById('playStatus');
-        if (ps && reqId === playRequestId) ps.innerText = '準備就緒 (本機語音)';
+        if (ps && reqId === playRequestId) ps.innerText = '準備就緒（本機語音）';
       }
       if (currentAudioResolve === resolve) currentAudioResolve = null;
       resolve();
@@ -1501,6 +2807,12 @@
         return;
       }
 
+      if (document.getElementById('playMode').value === 'manual') {
+        document.getElementById('playStatus').innerText = isWordByWord
+          ? `🐌 逐字慢讀第 ${currentPlayingIndex + 1}/${activeSentenceIndices.length} 項`
+          : `正在朗讀第 ${currentPlayingIndex + 1}/${activeSentenceIndices.length} 項`;
+      }
+
       const apiKey = getSecureAzureKey();
       const region = AZURE_REGION;
       const baseSpeed = document.getElementById('setupSpeed').value;
@@ -1528,20 +2840,20 @@
       let ssmlText = escapeXml(sentenceText);
 
       if (isWordByWord) {
-          if (isEnglish) {
-              let words = sentenceText.split(/\s+/);
-              ssmlText = words.map(w => {
-                  let cleanW = w.trim();
-                  if (cleanW.toLowerCase() === 'a') cleanW = 'A';
-                  if (cleanW.toLowerCase() === 'an') cleanW = 'An';
-                  if (cleanW.toLowerCase() === 'the') cleanW = 'The';
-                  return escapeXml(cleanW);
-              }).join('<break time="400ms"/>'); 
-          } else {
-              ssmlText = sentenceText.split('').map(c => escapeXml(c)).join('<break time="300ms"/>');
-          }
+        if (isEnglish) {
+          let words = sentenceText.split(/\s+/);
+          ssmlText = words.map(w => {
+            let cleanW = w.trim();
+            if (cleanW.toLowerCase() === 'a') cleanW = 'A';
+            if (cleanW.toLowerCase() === 'an') cleanW = 'An';
+            if (cleanW.toLowerCase() === 'the') cleanW = 'The';
+            return escapeXml(cleanW);
+          }).join('<break time="400ms"/>');
+        } else {
+          ssmlText = sentenceText.split('').map(c => escapeXml(c)).join('<break time="300ms"/>');
+        }
       } else {
-          if (readPunc) ssmlText = escapeXml(transformPunctuation(sentenceText, accent));
+        if (readPunc) ssmlText = escapeXml(transformPunctuation(sentenceText, accent));
       }
 
       const ssml = `<speak version='1.0' xml:lang='${accent}'><voice name='${voice}'><prosody rate='${finalSpeed}'>${ssmlText}</prosody></voice></speak>`;
@@ -1578,8 +2890,10 @@
 
   function transformPunctuation(text, accent) {
     const isEnglish = accent.startsWith('en');
-    if (isEnglish) { return text.replace(/,/g, ' comma ').replace(/\./g, ' full stop ').replace(/\?/g, ' question mark ').replace(/!/g, ' exclamation mark '); } 
-    else { return text.replace(/，/g, '，逗號，').replace(/。/g, '，句號，').replace(/！/g, '，感嘆號，').replace(/？/g, '，問號，').replace(/；/g, '，分號，').replace(/：/g, '，冒號，'); }
+    if (isEnglish) {
+      return text.replace(/,/g, ' comma ').replace(/\./g, ' full stop ').replace(/\?/g, ' question mark ').replace(/!/g, ' exclamation mark ');
+    }
+    return text.replace(/，/g, '，逗號，').replace(/。/g, '，句號，').replace(/！/g, '，感嘆號，').replace(/？/g, '，問號，').replace(/；/g, '，分號，').replace(/：/g, '，冒號，');
   }
 
   // --- 句子勾選頁面 ---
@@ -1602,7 +2916,7 @@
       container.innerHTML += `
         <div class="select-item-card" onclick="toggleSelectSentence(${idx})">
           <div class="select-num-badge">${idx + 1}</div>
-          <div style="flex:1; font-size:16px; white-space:pre-wrap; word-break:break-word; line-height:1.5;">${escapeXml(sText)}</div>
+          <div style="flex:1; font-size:16px; white-space:pre-wrap; word-break:break-word; line-height:1.5; color:var(--text);">${escapeXml(sText)}</div>
           <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleSelectSentence(${idx});">
         </div>
       `;
@@ -1610,27 +2924,30 @@
   }
 
   function toggleSelectSentence(idx) {
-    if(tempSelectedIndices.includes(idx)) tempSelectedIndices = tempSelectedIndices.filter(i => i !== idx);
-    else { tempSelectedIndices.push(idx); tempSelectedIndices.sort((a,b) => a - b); }
+    if (tempSelectedIndices.includes(idx)) tempSelectedIndices = tempSelectedIndices.filter(i => i !== idx);
+    else { tempSelectedIndices.push(idx); tempSelectedIndices.sort((a, b) => a - b); }
     renderSelectionList();
   }
 
   function selectAllSentences(select) {
     const sentences = getSentences(currentDictation.content);
-    if(select) tempSelectedIndices = sentences.map((_, i) => i); else tempSelectedIndices = [];
+    tempSelectedIndices = select ? sentences.map((_, i) => i) : [];
     renderSelectionList();
   }
 
   function selectRandomSentences(count) {
     const sentences = getSentences(currentDictation.content);
     const indices = sentences.map((_, i) => i);
-    for (let i = indices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [indices[i], indices[j]] = [indices[j], indices[i]]; }
-    tempSelectedIndices = indices.slice(0, count).sort((a,b) => a - b);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    tempSelectedIndices = indices.slice(0, Math.min(count, indices.length)).sort((a, b) => a - b);
     renderSelectionList();
   }
 
   function confirmSentenceSelection() {
-    if(tempSelectedIndices.length === 0) { alert('請至少勾選一個句子！'); return; }
+    if (tempSelectedIndices.length === 0) { showToast('請至少勾選一個項目'); return; }
     activeSentenceIndices = [...tempSelectedIndices];
     currentPlayingIndex = 0;
     updateDetailUI();
@@ -1639,20 +2956,20 @@
 
   function cancelSentenceSelection() { showPage('detail-screen'); }
 
-  // --- 新增/編輯頁面 ---
+  // --- 新增 / 編輯頁面 ---
   function openEditScreen(id) {
-    if(id) {
+    if (id) {
       const dic = dictations.find(d => String(d.id) === String(id));
-      if(!dic) return;
-      document.getElementById('editScreenTitle').innerText = '✏️ 編輯默書';
+      if (!dic) return;
+      document.getElementById('editScreenTitle').innerText = '編輯默書';
       document.getElementById('editId').value = dic.id;
       document.getElementById('editTitle').value = dic.title;
       document.getElementById('editLang').value = dic.lang || 'zh';
       document.getElementById('editContent').value = dic.content;
     } else {
-      document.getElementById('editScreenTitle').innerText = '➕ 新增默書';
+      document.getElementById('editScreenTitle').innerText = '新增默書';
       document.getElementById('editId').value = '';
-      document.getElementById('editTitle').value = '默書 ' + new Date().toISOString().slice(0,10);
+      document.getElementById('editTitle').value = '默書 ' + new Date().toISOString().slice(0, 10);
       document.getElementById('editLang').value = 'zh';
       document.getElementById('editContent').value = '';
     }
@@ -1666,46 +2983,43 @@
     const lang = document.getElementById('editLang').value;
     let content = document.getElementById('editContent').value.trim();
 
-    if(!title || !content) { alert('請輸入標題與默書內容！'); return; }
+    if (!title || !content) { showToast('⚠️ 請輸入標題與默書內容'); return; }
 
-    if(id) {
+    if (id) {
       const index = dictations.findIndex(d => String(d.id) === String(id));
-      if(index !== -1) dictations[index] = { id: parseInt(id), title, lang, content };
+      if (index !== -1) dictations[index] = { id: parseInt(id), title, lang, content };
     } else {
       dictations.unshift({ id: Date.now(), title, lang, content });
     }
 
     localStorage.setItem('dictations', JSON.stringify(dictations));
     renderList();
+    showToast('✅ 已儲存默書');
     openDetailScreen(id ? parseInt(id) : dictations[0].id);
   }
 
   function filterNumbers() {
     let text = document.getElementById('editContent').value;
+    if (!text.trim()) return;
     text = text.replace(/([a-zA-Z\u4e00-\u9fa5])\s*(\d+[\.\)])/g, '$1\n$2');
     text = text.replace(/\s+(\d+[\.\)])/g, '\n$1');
     text = text.replace(/^[\s]*([0-9一二三四五六七八九十]+[\.\)、、\s]+|\([0-9]+\)[\s]*)/gm, '');
     text = text.split('\n').map(s => s.trim()).filter(s => s.length > 0).join('\n');
     document.getElementById('editContent').value = text;
-    document.getElementById('ocrStatus').innerText = "🧹 已成功過濾所有數字題號！";
+    showToast('🧹 已過濾數字題號');
   }
 
   function cleanPinyinText(text, lang) {
     if (!text.trim()) return '';
-    // 1. 強制剝離重音符號 (如 ā á ǎ à)
     text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
-    // 2. 移除括號內拼音／粵拼／注音
     text = text.replace(/[\(\（\[\【][^\)\）\]\】]*?[a-zA-Z\u00C0-\u024F\u1E00-\u1EFFㄅ-ㄩ1-9][^\)\）\]\】]*?[\)\）\]\】]/g, '');
-    // 3. 移除注音與獨立聲調符號
     text = text.replace(/[ㄅ-ㄩ˙ˊˇˋˆˉ]/g, '');
 
     if (lang === 'zh') {
       text = text.replace(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]+[1-9]?/g, '');
       text = text.replace(/[\u02B0-\u02FF\u0300-\u036F]/g, '');
       text = text.replace(/[\(\（\[\【]\s*[\)\）\]\】]/g, '');
-      // 清除殘留的孤立半形引號／單獨符號雜訊行
       text = text.replace(/^[\s"'`~^_*|\\\/·•\-—]+$/gm, '');
-      // 清除中文字與標點之間因刪拼音留下的多餘空白
       text = text.replace(/([\u4e00-\u9fa5，。！？、；：「」『』（）])\s+(?=[\u4e00-\u9fa5，。！？、；：「」『』（）])/g, '$1');
     } else {
       text = text.replace(/\/[^\/]+\//g, '');
@@ -1717,9 +3031,8 @@
   function filterPinyin() {
     const ta = document.getElementById('editContent');
     if (!ta.value.trim()) return;
-    const lang = document.getElementById('editLang').value;
-    ta.value = cleanPinyinText(ta.value, lang);
-    document.getElementById('ocrStatus').innerText = "🧹 已徹底清除拼音、聲調符號與雜訊行！";
+    ta.value = cleanPinyinText(ta.value, document.getElementById('editLang').value);
+    showToast('🧹 已清除拼音與雜訊');
   }
 
   function mergeWrappedParagraphLines(text, lang) {
@@ -1729,11 +3042,8 @@
     const result = [];
     let buffer = '';
     for (const line of lines) {
-      if (!buffer) {
-        buffer = line;
-      } else {
-        buffer = (lang === 'zh') ? smartJoinTwoStrings(buffer, line) : (buffer + ' ' + line);
-      }
+      if (!buffer) buffer = line;
+      else buffer = (lang === 'zh') ? smartJoinTwoStrings(buffer, line) : (buffer + ' ' + line);
       if (/[。！？!?]$/.test(buffer)) {
         result.push(buffer);
         buffer = '';
@@ -1746,9 +3056,8 @@
   function mergeBrokenLinesInEditor() {
     const ta = document.getElementById('editContent');
     if (!ta.value.trim()) return;
-    const lang = document.getElementById('editLang').value;
-    ta.value = mergeWrappedParagraphLines(ta.value, lang);
-    document.getElementById('ocrStatus').innerText = "🔗 已自動接駁斷行並整理成完整句子！";
+    ta.value = mergeWrappedParagraphLines(ta.value, document.getElementById('editLang').value);
+    showToast('🔗 已接駁斷行');
   }
 
   // ===== 🌟 智能分段與多點連續拆分核心 =====
@@ -1772,7 +3081,7 @@
 
   function openSegmentEditor() {
     const text = document.getElementById('editContent').value.trim();
-    if(!text) { alert('請先輸入默書內容！'); return; }
+    if (!text) { showToast('請先輸入默書內容'); return; }
     tempSegments = getSentences(text);
     segmentUndoStack = [];
     updateUndoBtn();
@@ -1785,22 +3094,20 @@
   function autoSmartSegment(mode = 'sentence') {
     pushSegmentUndo();
     let text = tempSegments.join('\n');
-    if (mode === 'all') {
-      text = text.replace(/([.。！？!?，、；,;]+)\s*/g, "$1\n");
-    } else {
-      text = text.replace(/([.。！？!?]+)\s*/g, "$1\n");
-    }
+    text = (mode === 'all')
+      ? text.replace(/([.。！？!?，、；,;]+)\s*/g, "$1\n")
+      : text.replace(/([.。！？!?]+)\s*/g, "$1\n");
     tempSegments = text.split('\n').map(s => s.trim()).filter(s => s.length > 0);
     renderSegmentList();
   }
 
   function renderSegmentList() {
     const container = document.getElementById('segmentListContainer');
-    document.getElementById('segmentCountLabel').innerText = `分段結果 (${tempSegments.length} 個詞/句)`;
+    document.getElementById('segmentCountLabel').innerText = `分段結果 (${tempSegments.length} 項)`;
     container.innerHTML = '';
 
     if (tempSegments.length === 0) {
-      container.innerHTML = '<p style="text-align:center; color:#888; padding:30px 0;">目前沒有分段內容，可按「↩️ 復原」。</p>';
+      container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:30px 0;">目前沒有分段內容，可按「復原」。</p>';
       return;
     }
     
@@ -1811,11 +3118,11 @@
           <div class="segment-text">${escapeXml(seg)}</div>
           <div class="segment-actions">
             <button class="btn-action btn-action-split" onclick="openSplitModal(${idx})">✂ 拆分</button>
-            <button class="btn-action" onclick="editSegmentInline(${idx})">✏️ 編輯</button>
+            <button class="btn-action" onclick="editSegmentInline(${idx})">編輯</button>
             ${idx < tempSegments.length - 1
-              ? `<button class="btn-action" onclick="mergeSegmentDown(${idx})">🔗 合併</button>`
+              ? `<button class="btn-action" onclick="mergeSegmentDown(${idx})">合併</button>`
               : `<span></span>`}
-            <button class="btn-action btn-action-danger" onclick="deleteSegment(${idx})">🗑️ 刪除</button>
+            <button class="btn-action btn-action-danger" onclick="deleteSegment(${idx})">刪除</button>
           </div>
         </div>
       `;
@@ -1825,12 +3132,8 @@
   function smartJoinTwoStrings(a, b) {
     if (!a) return b;
     if (!b) return a;
-    const lastChar = a.slice(-1);
-    const firstChar = b.slice(0, 1);
     const isCjkOrCjkPunc = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
-    if (isCjkOrCjkPunc.test(lastChar) && isCjkOrCjkPunc.test(firstChar)) {
-      return a + b;
-    }
+    if (isCjkOrCjkPunc.test(a.slice(-1)) && isCjkOrCjkPunc.test(b.slice(0, 1))) return a + b;
     return a + ' ' + b;
   }
 
@@ -1843,14 +3146,11 @@
     }
   }
 
-  function editSegmentInline(idx) {
-    const edited = prompt('✏️ 修改此段內容：', tempSegments[idx]);
+  async function editSegmentInline(idx) {
+    const edited = await showPromptModal('修改此段內容', tempSegments[idx]);
     if (edited === null) return;
     const trimmed = edited.trim();
-    if (!trimmed) {
-      deleteSegment(idx);
-      return;
-    }
+    if (!trimmed) { deleteSegment(idx); return; }
     if (trimmed !== tempSegments[idx]) {
       pushSegmentUndo();
       tempSegments[idx] = trimmed;
@@ -1880,9 +3180,7 @@
     let out = '';
     for (let i = 0; i < slice.length; i++) {
       out += slice[i].text;
-      if (i < slice.length - 1 && slice[i].spaceAfter) {
-        out += ' ';
-      }
+      if (i < slice.length - 1 && slice[i].spaceAfter) out += ' ';
     }
     return out.trim();
   }
@@ -1929,7 +3227,7 @@
     splitContainer.innerHTML = '';
 
     if (splitTokens.length <= 1) {
-      splitContainer.innerHTML = '<div style="width:100%; text-align:center; color:#888; font-size:14px; padding:10px;">此段只有 1 個單位，可試試撳上方「🔤 逐字母拆」</div>';
+      splitContainer.innerHTML = '<div style="width:100%; text-align:center; color:var(--text-muted); font-size:14px; padding:10px;">此段只有 1 個單位，可試試點選「逐字母拆」</div>';
     } else {
       splitTokens.forEach((tok, tIdx) => {
         const span = document.createElement('span');
@@ -1942,13 +3240,11 @@
           const divider = document.createElement('span');
           divider.className = 'split-divider' + (tok.spaceAfter ? ' has-space' : '') + (isCut ? ' cut-active' : '');
           divider.innerText = isCut ? '✂' : (tok.spaceAfter ? '␣' : '|');
-          divider.title = isCut ? '點擊取消拆分點' : '點擊在此拆分';
           divider.onclick = () => toggleCutPoint(tIdx);
           splitContainer.appendChild(divider);
         }
       });
     }
-
     updateSplitPreviewUI();
   }
 
@@ -1958,19 +3254,14 @@
     renderSplitCanvas();
   }
 
-  function clearSplitCuts() {
-    selectedCutIndices.clear();
-    renderSplitCanvas();
-  }
+  function clearSplitCuts() { selectedCutIndices.clear(); renderSplitCanvas(); }
 
   function quickSplitBySpace() {
     selectedCutIndices.clear();
     for (let i = 0; i < splitTokens.length - 1; i++) {
       if (splitTokens[i].spaceAfter) selectedCutIndices.add(i);
     }
-    if (selectedCutIndices.size === 0) {
-      alert('這一段入面沒有空格可拆。');
-    }
+    if (selectedCutIndices.size === 0) showToast('這一段沒有空格可拆');
     renderSplitCanvas();
   }
 
@@ -1980,17 +3271,13 @@
     for (let i = 0; i < splitTokens.length - 1; i++) {
       if (puncRegex.test(splitTokens[i].text)) selectedCutIndices.add(i);
     }
-    if (selectedCutIndices.size === 0) {
-      alert('這一段入面沒有標點符號可拆。');
-    }
+    if (selectedCutIndices.size === 0) showToast('這一段沒有標點可拆');
     renderSplitCanvas();
   }
 
   function quickSplitEveryN(n) {
     selectedCutIndices.clear();
-    for (let i = n - 1; i < splitTokens.length - 1; i += n) {
-      selectedCutIndices.add(i);
-    }
+    for (let i = n - 1; i < splitTokens.length - 1; i += n) selectedCutIndices.add(i);
     renderSplitCanvas();
   }
 
@@ -2003,7 +3290,7 @@
     if (selectedCutIndices.size === 0) {
       previewBox.style.display = 'none';
       confirmBtn.disabled = true;
-      confirmBtn.innerText = '✅ 請先點選拆分點';
+      confirmBtn.innerText = '請先點選拆分點';
       return;
     }
 
@@ -2019,14 +3306,13 @@
     });
 
     confirmBtn.disabled = false;
-    confirmBtn.innerText = `✅ 確認拆分為 ${parts.length} 段`;
+    confirmBtn.innerText = `確認拆分為 ${parts.length} 段`;
   }
 
   function confirmMultiSplit() {
     if (selectedCutIndices.size === 0) return;
     const parts = getSplitPreviewParts();
     if (parts.length <= 1) return;
-
     pushSegmentUndo();
     tempSegments.splice(currentSplitIndex, 1, ...parts);
     closeSplitModal();
@@ -2034,9 +3320,13 @@
   }
 
   function closeSplitModal() { document.getElementById('splitModal').classList.remove('active'); }
-  function saveSegmentsToTextarea() { document.getElementById('editContent').value = tempSegments.join('\n'); closeSegmentModal(); }
+  function saveSegmentsToTextarea() {
+    document.getElementById('editContent').value = tempSegments.join('\n');
+    closeSegmentModal();
+    showToast('✅ 已套用分段結果');
+  }
 
-  // ===== 🌟 V24: 物理旋轉置中裁切 + 去螢光筆/鉛筆濾鏡 + Gemini AI 精準辨識 =====
+  // ===== 🌟 物理旋轉置中裁切 + 去螢光筆/鉛筆濾鏡 + Gemini AI 辨識 =====
   function setOcrLayoutMode(mode) {
     ocrLayoutMode = mode;
     document.getElementById('layoutBtnParagraph').classList.toggle('active', mode === 'paragraph');
@@ -2048,22 +3338,22 @@
     const hasGemini = Boolean(getActiveGeminiKey());
     if (hasGemini) {
       banner.className = 'ocr-engine-banner ai';
-      banner.innerText = '✨ AI 精準模式已啟用（自動無視拼音、螢光筆與手寫筆記）';
+      banner.innerText = '✨ Gemini AI 視覺引擎已啟用（自動去拼音、螢光筆與手寫筆記）';
     } else {
       banner.className = 'ocr-engine-banner free';
-      banner.innerText = '🌐 免費雲端 OCR（欲達 99% 課本辨識率，可到 ⚙️ 設定填入免費 Gemini Key）';
+      banner.innerText = '🌐 免費去螢光筆 OCR（到設定填入免費 Gemini Key 可達 99% 課本辨識率）';
     }
   }
 
   async function handleFileUpload(e) {
     const file = e.target.files[0];
     e.target.value = '';
-    if(!file) return;
+    if (!file) return;
 
-    if(file.type === 'application/pdf') {
+    if (file.type === 'application/pdf') {
       document.getElementById('ocrStatus').innerText = "⏳ 正在載入 PDF...";
-      if(typeof pdfjsLib === 'undefined' || !pdfjsLib.getDocument) {
-        alert("PDF 引擎載入中，請稍候。");
+      if (typeof pdfjsLib === 'undefined' || !pdfjsLib.getDocument) {
+        showToast('PDF 引擎載入中，請稍候');
         return;
       }
       try {
@@ -2126,10 +3416,7 @@
 
   function initCropperWithSrc(src) {
     const img = document.getElementById('cropImage');
-    if (cropper) {
-      cropper.destroy();
-      cropper = null;
-    }
+    if (cropper) { cropper.destroy(); cropper = null; }
     img.onload = () => {
       img.onload = null;
       cropper = new Cropper(img, {
@@ -2151,9 +3438,7 @@
   }
 
   function openCropModal(imageSrc, showPdfBar = false) {
-    const bar = document.getElementById('pdfPageControls');
-    bar.style.display = showPdfBar ? 'flex' : 'none';
-
+    document.getElementById('pdfPageControls').style.display = showPdfBar ? 'flex' : 'none';
     const hasExistingText = document.getElementById('editContent').value.trim().length > 0;
     document.getElementById('ocrAppendMode').checked = hasExistingText;
     document.getElementById('ocrModalStatus').innerText = '';
@@ -2166,7 +3451,6 @@
     initCropperWithSrc(currentCropSrc);
   }
 
-  // 物理級 Canvas 旋轉：直接互換寬高並重載 Cropper，保證完全置中不漂移
   function rotateCropSource90(angleDeg) {
     if (!currentCropSrc || isOcrRunning) return;
     const img = new Image();
@@ -2197,10 +3481,7 @@
     document.getElementById('cropModal').classList.remove('active');
     document.getElementById('pdfPageControls').style.display = 'none';
     document.getElementById('ocrModalStatus').innerText = '';
-    if (cropper) {
-      cropper.destroy();
-      cropper = null;
-    }
+    if (cropper) { cropper.destroy(); cropper = null; }
     currentPdfDoc = null;
     currentPdfPage = 1;
     currentCropOriginalSrc = '';
@@ -2214,9 +3495,6 @@
     });
   }
 
-  // ✨ 去螢光筆＋淡化鉛筆濾鏡：
-  // 利用 max(R, G, B) 令所有顏色螢光筆（黃／粉／綠／藍）直接變白，
-  // 再透過百分位對比拉伸將淺灰色鉛筆字推白，同時保持深黑楷體筆畫圓滑不截斷。
   function applyHighlighterAndPencilCleanup(canvas) {
     const ctx = canvas.getContext('2d');
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -2231,7 +3509,6 @@
       hist[v]++;
     }
 
-    // 找出深色印刷字（第 2 百分位）與紙張背景（第 68 百分位）
     let acc = 0, pBlack = 35, pWhite = 220;
     const targetBlack = totalPixels * 0.02;
     const targetWhite = totalPixels * 0.68;
@@ -2242,20 +3519,14 @@
     }
 
     const span = Math.max(40, pWhite - pBlack);
-    // 超過此門檻的淺灰（如紙影、淡鉛筆字）直接推成純白
     const whiteCut = pBlack + span * 0.66;
 
     for (let i = 0, p = 0; i < data.length; i += 4, p++) {
       const v = vals[p];
       let out;
-      if (v >= whiteCut) {
-        out = 255;
-      } else if (v <= pBlack) {
-        out = 0;
-      } else {
-        const norm = (v - pBlack) / (whiteCut - pBlack);
-        out = Math.round(Math.pow(norm, 1.25) * 255);
-      }
+      if (v >= whiteCut) out = 255;
+      else if (v <= pBlack) out = 0;
+      else out = Math.round(Math.pow((v - pBlack) / (whiteCut - pBlack), 1.25) * 255);
       data[i] = data[i + 1] = data[i + 2] = out;
     }
     ctx.putImageData(imgData, 0, 0);
@@ -2278,9 +3549,7 @@
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(sourceCanvas, 0, 0, w, h);
 
-    if (applyCleanup) {
-      applyHighlighterAndPencilCleanup(out);
-    }
+    if (applyCleanup) applyHighlighterAndPencilCleanup(out);
     return out;
   }
 
@@ -2307,16 +3576,11 @@
   function applyOcrTextToEditor(newText, isAppend) {
     const ta = document.getElementById('editContent');
     const existing = ta.value.trim();
-    if (isAppend && existing) {
-      ta.value = existing + '\n' + newText;
-    } else {
-      ta.value = newText;
-    }
+    ta.value = (isAppend && existing) ? (existing + '\n' + newText) : newText;
     return getSentences(newText).length;
   }
 
   async function recognizeWithGeminiAI(sourceCanvas, langMode, layoutMode, apiKey) {
-    // Gemini 視覺模型直接看彩色原圖最能分辨「印刷黑字 vs 鉛筆手寫字 vs 螢光筆」
     const aiCanvas = prepareOcrCanvas(sourceCanvas, false, 1800);
     const dataUrl = canvasToBoundedJpeg(aiCanvas, 2800000);
     const pureBase64 = dataUrl.split(',')[1];
@@ -2393,25 +3657,23 @@
     let finalParsedText = '';
     let engineLabel = '';
 
-    // 1. 若有 Gemini Key，優先使用 AI 視覺精準辨識
     if (geminiKey) {
       try {
-        updateStatus("✨ 正在使用 Gemini AI 精準辨識課文（自動去拼音及手寫字）...");
+        updateStatus("✨ 正在使用 Gemini AI 精準辨識...");
         finalParsedText = await recognizeWithGeminiAI(rawCanvas, langMode, ocrLayoutMode, geminiKey);
-        engineLabel = '✨ Gemini AI 視覺引擎';
+        engineLabel = '✨ Gemini AI';
       } catch (err) {
         console.warn('Gemini 辨識失敗，自動改用免費 OCR:', err);
       }
     }
 
-    // 2. 免費雲端 OCR（搭配去螢光筆＋淡化鉛筆濾鏡）
     if (!finalParsedText) {
       const ocrCanvas = prepareOcrCanvas(rawCanvas, applyCleanup, 1600);
       const base64Image = canvasToBoundedJpeg(ocrCanvas, 1150000);
       const ocrLang = langMode === 'en' ? 'eng' : 'cht';
 
       try {
-        updateStatus("⏳ 正在去螢光筆並使用雲端引擎辨識...");
+        updateStatus("⏳ 正在去螢光筆並辨識文字...");
         const formData = new FormData();
         formData.append('base64Image', base64Image);
         formData.append('language', ocrLang);
@@ -2425,25 +3687,19 @@
 
         if (!data.IsErroredOnProcessing && data.ParsedResults && data.ParsedResults.length > 0 && data.ParsedResults[0].ParsedText) {
           finalParsedText = cleanOcrOutput(data.ParsedResults[0].ParsedText);
-          engineLabel = '🌐 雲端去螢光筆引擎';
+          engineLabel = '🌐 雲端 OCR';
         } else {
           throw new Error("OCR.space failed or returned empty");
         }
       } catch (err) {
-        console.log("Fallback to Tesseract", err);
-        updateStatus("⏳ 雲端繁忙，正在啟動本機高對比備援引擎...");
+        updateStatus("⏳ 雲端繁忙，啟動本機備援引擎...");
         finalParsedText = await fallbackTesseract(ocrCanvas, applyCleanup);
-        engineLabel = '✅ 本機備援引擎';
+        engineLabel = '✅ 本機 OCR';
       }
 
-      // 免費 OCR 後自動清拼音及接駁課文斷行
       if (finalParsedText) {
-        if (langMode === 'zh') {
-          finalParsedText = cleanPinyinText(finalParsedText, 'zh');
-        }
-        if (ocrLayoutMode === 'paragraph') {
-          finalParsedText = mergeWrappedParagraphLines(finalParsedText, langMode);
-        }
+        if (langMode === 'zh') finalParsedText = cleanPinyinText(finalParsedText, 'zh');
+        if (ocrLayoutMode === 'paragraph') finalParsedText = mergeWrappedParagraphLines(finalParsedText, langMode);
       }
     }
 
@@ -2453,11 +3709,10 @@
     if (finalParsedText) {
       const addedCount = applyOcrTextToEditor(finalParsedText, isAppend);
       const actionVerb = isAppend ? '追加' : '辨識';
-      const msg = `${engineLabel}成功${actionVerb} ${addedCount} 行！` + (keepOpen ? ' 可移動框框或翻頁繼續掃描。' : '');
+      const msg = `${engineLabel} 成功${actionVerb} ${addedCount} 行` + (keepOpen ? '，可移動框選繼續掃描' : '');
       updateStatus(msg);
-      if (keepOpen) {
-        document.getElementById('ocrAppendMode').checked = true;
-      }
+      if (!keepOpen) showToast(msg);
+      if (keepOpen) document.getElementById('ocrAppendMode').checked = true;
     } else {
       updateStatus("❌ 無法辨識文字，建議轉正相片或重新框選。");
     }
@@ -2465,16 +3720,11 @@
 
   async function fallbackTesseract(canvas, alreadyCleaned = false) {
     try {
-      if (!alreadyCleaned) {
-        applyHighlighterAndPencilCleanup(canvas);
-      }
+      if (!alreadyCleaned) applyHighlighterAndPencilCleanup(canvas);
       const langMode = document.getElementById('editLang').value;
       const tesseractLang = langMode === 'en' ? 'eng' : 'chi_tra+eng';
       const result = await Tesseract.recognize(canvas, tesseractLang);
-
-      let text = result.data.text
-        .replace(/\|/g, '\n')
-        .replace(/bio'ogy/gi, 'biology');
+      let text = result.data.text.replace(/\|/g, '\n').replace(/bio'ogy/gi, 'biology');
       return cleanOcrOutput(text);
     } catch(err) {
       console.error(err);
@@ -2483,11 +3733,14 @@
   }
 
   function alertLiveText() {
-    alert('💡 實況文字 (Live Text) 零誤差貼上神技：\n\n1. 在下方「默書內容」的大白框內輕點一下。\n2. 點擊彈出的「掃描文字」圖示 (一個小相框框住三條線)。\n3. 將相機對準你的默書紙/課本，文字就會一秒零誤差貼上！');
-    document.getElementById('editContent').focus();
+    showConfirm(
+      '實況文字 (Live Text)',
+      '1. 輕點下方「默書內容」輸入框。\n2. 點擊鍵盤上方「掃描文字」圖示。\n3. 相機對準課本即可零誤差貼上文字！',
+      '知道了'
+    ).then(() => document.getElementById('editContent').focus());
   }
 
-  // ===== 🌟 相機掃描 QR Code (iPad 鏡頭修正) =====
+  // ===== 🌟 相機掃描 QR Code =====
   function openQrScanner() {
     document.getElementById('qrScanModal').classList.add('active');
     scannerVideoRotation = 0;
@@ -2506,9 +3759,9 @@
       { facingMode: "environment" },
       config,
       (decodedText) => { handleQrCodeScanned(decodedText); },
-      (errorMessage) => {}
+      () => {}
     ).catch(err => {
-      alert("無法啟動相機權限：" + err);
+      showToast('❌ 無法啟動相機權限');
       closeQrScanner();
     });
   }
@@ -2516,29 +3769,27 @@
   function rotateScannerVideo() {
     scannerVideoRotation = (scannerVideoRotation + 90) % 360;
     const videoEl = document.querySelector('#qr-reader video');
-    if (videoEl) {
-      videoEl.style.transform = `rotate(${scannerVideoRotation}deg)`;
-    }
+    if (videoEl) videoEl.style.transform = `rotate(${scannerVideoRotation}deg)`;
   }
 
   function closeQrScanner() {
-    if (html5QrCode) { html5QrCode.stop().then(() => { html5QrCode.clear(); }).catch(e => {}); }
+    if (html5QrCode) { html5QrCode.stop().then(() => { html5QrCode.clear(); }).catch(() => {}); }
     document.getElementById('qrScanModal').classList.remove('active');
   }
 
   async function handleQrCodeScanned(scannedText) {
     closeQrScanner();
     try {
+      const fillImported = (parts) => {
+        document.getElementById('editTitle').value = parts[0];
+        document.getElementById('editLang').value = parts[1];
+        document.getElementById('editContent').value = parts.slice(2).join('|||');
+        showToast('✅ 已讀取默書，請按「儲存默書」');
+      };
+
       if (scannedText.startsWith('DIC32:')) {
-        const decompressed = decompressFromAlphanumericQR(scannedText);
-        const parts = decompressed.split('|||');
-        if (parts.length >= 3) {
-          document.getElementById('editTitle').value = parts[0];
-          document.getElementById('editLang').value = parts[1];
-          document.getElementById('editContent').value = parts.slice(2).join('|||');
-          alert('✅ 已成功掃描並讀取整份默書內容，請確認後按「儲存默書」！');
-          return;
-        }
+        const parts = decompressFromAlphanumericQR(scannedText).split('|||');
+        if (parts.length >= 3) { fillImported(parts); return; }
       }
 
       if (scannedText.startsWith('DICBB:')) {
@@ -2547,45 +3798,29 @@
         document.getElementById('ocrStatus').innerText = "⏳ 正在讀取雲端條碼內容...";
         const res = await fetch(`https://bytebin.lucko.me/${key}`);
         if (res.ok) {
-          const rawData = await res.text();
-          const parts = rawData.split('|||');
+          const parts = (await res.text()).split('|||');
           if (parts.length >= 3) {
-            document.getElementById('editTitle').value = parts[0];
-            document.getElementById('editLang').value = parts[1];
-            document.getElementById('editContent').value = parts.slice(2).join('|||');
-            document.getElementById('ocrStatus').innerText = "✅ 讀取成功！";
-            alert('✅ 已成功掃描並讀取整份默書內容，請確認後按「儲存默書」！');
+            document.getElementById('ocrStatus').innerText = "";
+            fillImported(parts);
             return;
           }
         }
       }
 
       if (scannedText.startsWith('DIC_L:')) {
-        const base64Data = scannedText.substring(6);
-        const decompressed = LZString.decompressFromBase64(base64Data);
-        const parts = decompressed.split('|||');
-        if (parts.length >= 3) {
-          document.getElementById('editTitle').value = parts[0];
-          document.getElementById('editLang').value = parts[1];
-          document.getElementById('editContent').value = parts.slice(2).join('|||');
-          alert('✅ 已成功掃描並讀取默書內容，請確認後按「儲存默書」！');
-          return;
-        }
+        const parts = LZString.decompressFromBase64(scannedText.substring(6)).split('|||');
+        if (parts.length >= 3) { fillImported(parts); return; }
       }
 
       const url = new URL(scannedText);
       if (url.searchParams.has('v3')) {
-        const compressed = url.searchParams.get('v3');
-        const jsonStr = LZString.decompressFromEncodedURIComponent(compressed);
-        const parts = jsonStr.split('|||');
-        if (parts.length >= 3) {
-          document.getElementById('editTitle').value = parts[0]; document.getElementById('editLang').value = parts[1]; document.getElementById('editContent').value = parts.slice(2).join('|||');
-          alert('✅ 已成功掃描並讀取默書內容，請確認後按「儲存默書」！');
-        } else { alert('❌ QR Code 內容不完整。'); }
-        return;
+        const parts = LZString.decompressFromEncodedURIComponent(url.searchParams.get('v3')).split('|||');
+        if (parts.length >= 3) { fillImported(parts); return; }
       }
-      alert('❌ 無法解析此 QR Code。');
-    } catch(e) { alert('❌ 無法解析此 QR Code。'); }
+      showToast('❌ 無法解析此 QR Code');
+    } catch(e) {
+      showToast('❌ 無法解析此 QR Code');
+    }
   }
 
   function openSettingsModal() { document.getElementById('settingsModal').classList.add('active'); toggleAutoSettingsDisplay(); }
