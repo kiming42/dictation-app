@@ -505,3 +505,98 @@ body[data-theme="dark"] .ocr-engine-banner.free { color: #FBBF24; }
 .import-tile .tile-icon { color: var(--primary); }
 .import-tile.green .tile-icon { color: #10B981; }
 .import-tile.indigo .tile-icon { color: #6366F1; }
+/* 🔤 英文 Phonics 讀音拆字樣式 */
+.phonics-word-tabs {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px;
+  padding: 2px 2px 12px 2px; scrollbar-width: none;
+}
+.phonics-word-tabs::-webkit-scrollbar { display: none; }
+.phonics-word-tab {
+  padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border);
+  background: var(--surface-subtle); color: var(--text); font-size: 14px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.phonics-word-tab.active {
+  background: var(--primary-grad); color: #fff; border-color: transparent;
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
+}
+
+.phonics-hero-word-row { margin: 2px 0 12px 0; }
+.phonics-main-word { font-size: 28px; font-weight: 800; letter-spacing: 0.02em; color: var(--text); }
+.phonics-ipa-text { font-size: 14px; color: var(--primary); font-weight: 600; margin-top: 2px; min-height: 20px; }
+
+.phonics-stage {
+  background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 18px;
+  padding: 18px 12px; margin-bottom: 12px; min-height: 112px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.phonics-tiles-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.phonics-dot-sep { font-size: 22px; font-weight: 800; color: var(--text-muted); }
+
+/* 音節方塊 */
+.phonics-syl-tile {
+  border: none; border-radius: 16px; padding: 10px 16px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transition: transform 0.12s ease, box-shadow 0.15s ease; font-family: inherit;
+}
+.phonics-syl-tile:active, .phonics-syl-tile.speaking { transform: scale(1.08); box-shadow: 0 6px 16px rgba(0, 122, 255, 0.28); }
+.phonics-syl-tile .syl-text { font-size: 22px; font-weight: 800; letter-spacing: 0.02em; }
+.phonics-syl-tile .syl-sub { font-size: 10px; font-weight: 700; opacity: 0.72; }
+.syl-color-0 { background: #E6F0FF; color: #0056D2; }
+.syl-color-1 { background: #E7F7F0; color: #0D8A62; }
+.syl-color-2 { background: #FFF2E0; color: #C25E00; }
+.syl-color-3 { background: #F3E8FF; color: #7E22CE; }
+body[data-theme="dark"] .syl-color-0 { background: rgba(10, 132, 255, 0.24); color: #60A5FA; }
+body[data-theme="dark"] .syl-color-1 { background: rgba(16, 185, 129, 0.22); color: #34D399; }
+body[data-theme="dark"] .syl-color-2 { background: rgba(245, 158, 11, 0.22); color: #FBBF24; }
+body[data-theme="dark"] .syl-color-3 { background: rgba(168, 85, 247, 0.24); color: #C084FC; }
+
+/* Phonics 拼讀塊 */
+.phonics-chunk-tile {
+  border-radius: 14px; padding: 9px 12px; min-width: 44px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border: 1.5px solid transparent; transition: transform 0.12s ease; font-family: inherit;
+}
+.phonics-chunk-tile:active, .phonics-chunk-tile.speaking { transform: scale(1.1); }
+.phonics-chunk-tile .chunk-letters { font-size: 21px; font-weight: 800; line-height: 1.1; }
+.phonics-chunk-tile .chunk-ipa { font-size: 10.5px; font-weight: 700; opacity: 0.8; min-height: 14px; }
+.phonics-chunk-tile.type-consonant { background: var(--card-bg); color: var(--text); border-color: var(--border); }
+.phonics-chunk-tile.type-vowel { background: #FFF0E6; color: #D9480F; border-color: rgba(217, 72, 15, 0.28); }
+.phonics-chunk-tile.type-digraph { background: #E6FCF5; color: #099268; border-color: rgba(9, 146, 104, 0.28); }
+.phonics-chunk-tile.type-affix { background: #F3F0FF; color: #6741D9; border-color: rgba(103, 65, 217, 0.28); }
+.phonics-chunk-tile.type-silent { background: transparent; color: var(--text-muted); border: 1.5px dashed var(--text-muted); opacity: 0.72; }
+body[data-theme="dark"] .phonics-chunk-tile.type-vowel { background: rgba(249, 115, 22, 0.22); color: #FB923C; }
+body[data-theme="dark"] .phonics-chunk-tile.type-digraph { background: rgba(16, 185, 129, 0.22); color: #34D399; }
+body[data-theme="dark"] .phonics-chunk-tile.type-affix { background: rgba(139, 92, 246, 0.24); color: #C4B5FD; }
+
+.phonics-legend { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+.leg-item { display: inline-flex; align-items: center; gap: 4px; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.leg-dot.vowel { background: #EA580C; }
+.leg-dot.digraph { background: #0D9488; }
+.leg-dot.affix { background: #7C3AED; }
+.leg-dot.silent { border: 1.5px dashed var(--text-muted); }
+
+.phonics-tip-box {
+  background: var(--primary-soft); color: var(--primary); border-radius: 12px;
+  padding: 9px 12px; font-size: 12.5px; font-weight: 600; line-height: 1.5; margin-bottom: 14px;
+}
+
+/* 砌字小練習 */
+.quiz-slots-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.quiz-slot {
+  min-width: 54px; height: 42px; padding: 0 12px; border-radius: 12px;
+  border: 2px dashed var(--input-border); background: var(--card-bg);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800; color: var(--primary);
+}
+.quiz-slot.filled { border-style: solid; border-color: var(--success); background: var(--success-soft); color: #15803D; }
+body[data-theme="dark"] .quiz-slot.filled { color: #4ADE80; }
+.quiz-pool-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.quiz-pool-chip {
+  padding: 9px 16px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--card-bg); color: var(--text); font-size: 18px; font-weight: 700;
+  cursor: pointer; box-shadow: var(--shadow-sm); font-family: inherit;
+}
+.quiz-pool-chip:active { transform: scale(0.93); }
+.quiz-pool-chip.used { opacity: 0.25; cursor: default; }
