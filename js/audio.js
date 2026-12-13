@@ -1,5 +1,5 @@
 // ==========================================
-// 🎙️ 語音引擎模組 (Azure TTS + 快取 + 背景預載 + 智能停頓 + WakeLock)
+// 🎙️ 語音引擎模組 V27 (Azure TTS + 快取 + 預載 + 智能停頓 + 多音字修正)
 // ==========================================
 const _kParts = [
   "N3JxVEt2RndWbFJtaDg0dlE4YlFETmdQ",
@@ -105,18 +105,22 @@ function getCurrentTtsOptions(isWordByWord = false) {
   };
 }
 
-function buildAudioCacheKey(sentenceText, opts) {
-  return `${opts.accent}|${opts.gender}|${opts.finalSpeed}|${opts.readPunc}|${opts.isWordByWord}|${sentenceText}`;
+function resolveSpokenOverride(rawText) {
+  return (typeof getSpokenText === 'function') ? getSpokenText(rawText) : rawText;
 }
 
-function buildSsml(sentenceText, opts) {
+function buildAudioCacheKey(spokenText, opts) {
+  return `${opts.accent}|${opts.gender}|${opts.finalSpeed}|${opts.readPunc}|${opts.isWordByWord}|${spokenText}`;
+}
+
+function buildSsml(spokenText, opts) {
   const voice = voiceMap[opts.accent][opts.gender];
   const isEnglish = opts.accent.startsWith('en');
-  let ssmlText = escapeXml(sentenceText);
+  let ssmlText = escapeXml(spokenText);
 
   if (opts.isWordByWord) {
     if (isEnglish) {
-      ssmlText = sentenceText.split(/\s+/).map(w => {
+      ssmlText = spokenText.split(/\s+/).map(w => {
         let cleanW = w.trim();
         if (cleanW.toLowerCase() === 'a') cleanW = 'A';
         if (cleanW.toLowerCase() === 'an') cleanW = 'An';
@@ -124,21 +128,20 @@ function buildSsml(sentenceText, opts) {
         return escapeXml(cleanW);
       }).join('<break time="400ms"/>');
     } else {
-      ssmlText = sentenceText.split('').map(c => escapeXml(c)).join('<break time="300ms"/>');
+      ssmlText = spokenText.split('').map(c => escapeXml(c)).join('<break time="300ms"/>');
     }
   } else if (opts.readPunc) {
-    ssmlText = escapeXml(transformPunctuation(sentenceText, opts.accent));
+    ssmlText = escapeXml(transformPunctuation(spokenText, opts.accent));
   }
 
   return `<speak version='1.0' xml:lang='${opts.accent}'><voice name='${voice}'><prosody rate='${opts.finalSpeed}'>${ssmlText}</prosody></voice></speak>`;
 }
 
-// 取得或背景下載 Azure 語音（含請求去重，避免預載與即時播放重複 Call API）
-async function fetchOrGetCachedAudioUrl(sentenceText, opts) {
+async function fetchOrGetCachedAudioUrl(spokenText, opts) {
   const apiKey = getSecureAzureKey();
   if (!apiKey || apiKey.includes('請在這裡貼上')) return null;
 
-  const cacheKey = buildAudioCacheKey(sentenceText, opts);
+  const cacheKey = buildAudioCacheKey(spokenText, opts);
   if (audioCache.has(cacheKey)) {
     const cachedUrl = audioCache.get(cacheKey);
     audioCache.delete(cacheKey);
@@ -150,7 +153,7 @@ async function fetchOrGetCachedAudioUrl(sentenceText, opts) {
     return inFlightAudioRequests.get(cacheKey);
   }
 
-  const ssml = buildSsml(sentenceText, opts);
+  const ssml = buildSsml(spokenText, opts);
   const fetchPromise = fetch(`https://${AZURE_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
     method: 'POST',
     headers: {
@@ -177,21 +180,41 @@ async function fetchOrGetCachedAudioUrl(sentenceText, opts) {
   return fetchPromise;
 }
 
-// ⚡ 背景預載下一句語音
+// ⚡ 背景預載下一句（同步套用多音字替代字）
 function prefetchNextSentence() {
   if (!currentDictation || activeSentenceIndices.length <= 1) return;
   const nextPos = currentPlayingIndex + 1;
   if (nextPos >= activeSentenceIndices.length) return;
 
   const rawSentences = getSentences(currentDictation.content);
-  const nextText = rawSentences[activeSentenceIndices[nextPos]];
-  if (!nextText) return;
+  const nextRaw = rawSentences[activeSentenceIndices[nextPos]];
+  if (!nextRaw) return;
 
   const opts = getCurrentTtsOptions(false);
-  fetchOrGetCachedAudioUrl(nextText, opts).catch(() => {});
+  fetchOrGetCachedAudioUrl(resolveSpokenOverride(nextRaw), opts).catch(() => {});
 }
 
-// ⏱️ 智能動態停頓計算（按字數／詞數自動決定 4~18 秒寫字時間）
+// 🗣️ 多音字設定彈窗專用即時試聽
+async function previewSpokenText(customText) {
+  unlockAudioEngine();
+  stopAudio();
+  const reqId = playRequestId;
+  const opts = getCurrentTtsOptions(false);
+  try {
+    const url = await fetchOrGetCachedAudioUrl(customText, opts);
+    if (!url) {
+      speakWithBrowserFallback(customText, opts, reqId, () => {});
+      return;
+    }
+    if (reqId !== playRequestId) return;
+    globalAudio.src = url;
+    globalAudio.play().catch(() => {});
+  } catch (err) {
+    speakWithBrowserFallback(customText, opts, reqId, () => {});
+  }
+}
+
+// ⏱️ 智能動態停頓計算
 function calculateSmartDelaySeconds(sentenceText, accent) {
   const isEn = accent.startsWith('en') && !/[\u4e00-\u9fff]/.test(sentenceText);
   if (isEn) {
@@ -257,7 +280,7 @@ function playAudioFromUrl(audioUrl, reqId, resolve) {
   globalAudio.play().catch(e => { console.error("Audio Playback Error:", e); finish(); });
 }
 
-function speakWithBrowserFallback(sentenceText, opts, reqId, resolve) {
+function speakWithBrowserFallback(spokenText, opts, reqId, resolve) {
   if (!('speechSynthesis' in window) || reqId !== playRequestId) {
     if (document.getElementById('playMode').value === 'manual') updatePlayBtnUI(false);
     if (currentAudioResolve === resolve) currentAudioResolve = null;
@@ -266,12 +289,12 @@ function speakWithBrowserFallback(sentenceText, opts, reqId, resolve) {
   }
 
   window.speechSynthesis.cancel();
-  let spokenText = opts.readPunc && !opts.isWordByWord ? transformPunctuation(sentenceText, opts.accent) : sentenceText;
+  let finalText = opts.readPunc && !opts.isWordByWord ? transformPunctuation(spokenText, opts.accent) : spokenText;
   if (opts.isWordByWord) {
-    spokenText = opts.accent.startsWith('en') ? sentenceText.split(/\s+/).join(', ') : sentenceText.split('').join('，');
+    finalText = opts.accent.startsWith('en') ? spokenText.split(/\s+/).join(', ') : spokenText.split('').join('，');
   }
 
-  const utter = new SpeechSynthesisUtterance(spokenText);
+  const utter = new SpeechSynthesisUtterance(finalText);
   utter.lang = opts.accent;
   utter.rate = opts.isWordByWord ? 0.65 : Math.min(2.0, Math.max(0.4, parseFloat(opts.baseSpeed) || 0.8));
 
@@ -313,12 +336,14 @@ function playCurrentSentence(isWordByWord = false) {
     }
 
     const rawSentences = getSentences(currentDictation.content);
-    const sentenceText = rawSentences[activeSentenceIndices[currentPlayingIndex]];
-    if (!sentenceText) {
+    const rawText = rawSentences[activeSentenceIndices[currentPlayingIndex]];
+    if (!rawText) {
       if (currentAudioResolve === resolve) currentAudioResolve = null;
       resolve();
       return;
     }
+
+    const spokenText = resolveSpokenOverride(rawText);
 
     if (document.getElementById('playMode').value === 'manual' || isFocusModeActive()) {
       setStatusText(isWordByWord
@@ -327,21 +352,19 @@ function playCurrentSentence(isWordByWord = false) {
     }
 
     const opts = getCurrentTtsOptions(isWordByWord);
-
-    // 播放當前句同時，背景預載下一句
     if (!isWordByWord) prefetchNextSentence();
 
     try {
-      const audioUrl = await fetchOrGetCachedAudioUrl(sentenceText, opts);
+      const audioUrl = await fetchOrGetCachedAudioUrl(spokenText, opts);
       if (!audioUrl) {
-        speakWithBrowserFallback(sentenceText, opts, reqId, resolve);
+        speakWithBrowserFallback(spokenText, opts, reqId, resolve);
         return;
       }
       playAudioFromUrl(audioUrl, reqId, resolve);
     } catch (err) {
       console.warn('Azure TTS 失敗，自動切換本機備用語音:', err);
       if (reqId === playRequestId) {
-        speakWithBrowserFallback(sentenceText, opts, reqId, resolve);
+        speakWithBrowserFallback(spokenText, opts, reqId, resolve);
       } else {
         if (currentAudioResolve === resolve) currentAudioResolve = null;
         resolve();
@@ -408,8 +431,10 @@ async function runAutoPlayLoop() {
       } else {
         isPlayingAuto = false;
         updatePlayBtnUI(false);
-        setStatusText('🎉 默書播放完畢！可點上方「核對批改」');
-        showToast('🎉 默書播放完畢！');
+        setStatusText('🎉 默書播放完畢！');
+        if (typeof triggerDictationCelebration === 'function') {
+          triggerDictationCelebration({ wordCount: activeSentenceIndices.length, source: 'auto' });
+        }
         break;
       }
     }
