@@ -721,3 +721,101 @@ body[data-theme="dark"] .spell-fb-answer { color: #4ADE80; }
 }
 .spell-wrong-chip span { color: var(--text-secondary); font-weight: 500; }
 
+/* ==========================================
+   V31 新增樣式：PeerJS 6 位數字碼即時直傳
+   ========================================== */
+.transfer-quick-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.transfer-quick-btn {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  transition: transform 0.12s ease;
+}
+.transfer-quick-btn:active { transform: scale(0.97); }
+.transfer-quick-btn.send {
+  background: var(--primary-soft);
+  border-color: rgba(0, 122, 255, 0.25);
+  color: var(--primary);
+}
+.transfer-quick-btn.recv {
+  background: var(--success-soft);
+  border-color: rgba(52, 199, 89, 0.28);
+  color: #15803D;
+}
+body[data-theme="dark"] .transfer-quick-btn.recv { color: #4ADE80; }
+
+.transfer-scope-summary {
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.transfer-code-card {
+  background: var(--primary-soft);
+  border: 1.5px solid rgba(0, 122, 255, 0.26);
+  border-radius: 20px;
+  padding: 18px 14px;
+  margin-bottom: 12px;
+}
+.transfer-code-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.transfer-code-digits {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  line-height: 1.15;
+}
+
+.transfer-code-input {
+  text-align: center;
+  font-size: 34px !important;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  padding: 14px 16px !important;
+  border-radius: 18px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  margin-bottom: 12px !important;
+}
+
+.transfer-status-box {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  border-radius: 12px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.transfer-status-box.ready { background: var(--primary-soft); color: var(--primary); }
+.transfer-status-box.success { background: var(--success-soft); color: #15803D; }
+.transfer-status-box.warn { background: var(--warning-soft); color: #B26800; }
+.transfer-status-box.error { background: var(--danger-soft); color: var(--danger); }
+body[data-theme="dark"] .transfer-status-box.success { color: #4ADE80; }
+body[data-theme="dark"] .transfer-status-box.warn { color: #FFB340; }
