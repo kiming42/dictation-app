@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
 
-  <title>默書小助手 V30</title>
+  <title>默書小助手 V31</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -22,6 +22,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -69,6 +70,16 @@
       </div>
     </div>
 
+    <!-- 📡 6 位數字碼即時直傳快捷列 -->
+    <div class="transfer-quick-bar">
+      <button class="transfer-quick-btn send" onclick="openTransferModal('send', 'batch')">
+        <span>📤 6位碼傳送清單</span>
+      </button>
+      <button class="transfer-quick-btn recv" onclick="openTransferModal('receive', 'batch')">
+        <span>📥 輸入6位碼接收</span>
+      </button>
+    </div>
+
     <div id="dictation-list"></div>
 
     <button class="fab-btn" onclick="openEditScreen(null)">
@@ -91,6 +102,10 @@
         <div class="dropdown-item" onclick="editCurrentDictation()">
           <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <span>編輯默書</span>
+        </div>
+        <div class="dropdown-item" onclick="openTransferModal('send', 'single')">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+          <span>6位碼直傳此份</span>
         </div>
         <div class="dropdown-item" onclick="openShareModal()">
           <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -484,6 +499,76 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: 📡 6 位數字碼點對點即時直傳 ==================== -->
+  <div id="transferModal" class="modal bottom-sheet">
+    <div class="modal-box" style="text-align: center;">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin:0; font-size:18px;">📡 6 位數字碼即時直傳</h3>
+        <button class="header-btn" onclick="closeTransferModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="segmented-control" style="grid-template-columns: 1fr 1fr; margin-bottom: 14px;">
+        <button class="seg-btn active" id="transferTabSend" onclick="switchTransferTab('send')">📤 傳送給其他裝置</button>
+        <button class="seg-btn" id="transferTabRecv" onclick="switchTransferTab('receive')">📥 輸入 6 位碼接收</button>
+      </div>
+
+      <!-- 傳送端面板 -->
+      <div id="transferSendPanel">
+        <div id="transferScopeSummary" class="transfer-scope-summary">準備傳送...</div>
+
+        <label class="crop-option-row" id="transferArchiveOptionRow" style="justify-content:center; margin-bottom:12px;">
+          <input type="checkbox" id="transferIncludeArchived" onchange="onTransferIncludeArchivedChange()">
+          <span>同時包含已封存的默書</span>
+        </label>
+
+        <div class="transfer-code-card">
+          <div class="transfer-code-label">一次性配對數字碼（收完即失效）</div>
+          <div id="transferCodeDisplay" class="transfer-code-digits">··· ···</div>
+        </div>
+
+        <div id="transferSendStatus" class="transfer-status-box">⏳ 正在準備連線...</div>
+
+        <div class="row" style="margin-top: 12px;">
+          <button class="btn btn-secondary" onclick="startPeerSender()">🔄 重抽數字碼</button>
+          <button class="btn btn-primary" onclick="closeTransferModal()">關閉</button>
+        </div>
+      </div>
+
+      <!-- 接收端面板 -->
+      <div id="transferReceivePanel" style="display:none;">
+        <p style="font-size:13px; color:var(--text-muted); margin: 0 0 10px 0;">輸入另一部手機／iPad 畫面顯示的 6 位數字碼：</p>
+
+        <input
+          type="text"
+          id="transferCodeInput"
+          class="transfer-code-input"
+          inputmode="numeric"
+          maxlength="6"
+          placeholder="000000"
+          autocomplete="off"
+          oninput="onTransferCodeInput(this)"
+        >
+
+        <div class="crop-options-box" style="text-align:left; margin-bottom: 12px;">
+          <label class="crop-option-row">
+            <input type="checkbox" id="transferOverwriteSameTitle" checked>
+            <span>同名默書自動更新內容與解釋（保留本機錯題）</span>
+          </label>
+        </div>
+
+        <div id="transferRecvStatus" class="transfer-status-box"></div>
+
+        <div class="row" style="margin-top: 12px;">
+          <button class="btn btn-secondary" onclick="closeTransferModal()">取消</button>
+          <button class="btn btn-primary" id="btnTransferConnect" onclick="startPeerReceive()">📥 連線並接收</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: 🌐 英文中文解釋管理 ==================== -->
   <div id="meaningModal" class="modal bottom-sheet">
     <div class="modal-box" style="max-width: 560px; max-height: 88vh; display: flex; flex-direction: column; padding: 0; overflow: hidden;">
@@ -820,6 +905,10 @@
 
       <div id="qrModeHint" style="font-size: 12px; color: var(--success); font-weight: 600; margin-bottom: 8px;"></div>
 
+      <button class="btn btn-soft-primary btn-block btn-sm" style="margin-bottom: 10px;" onclick="closeShareModal(); openTransferModal('send', 'single');">
+        📡 條碼太密掃唔到？改用 6 位數字碼即時直傳
+      </button>
+
       <div class="qr-instruction-box">
         <h4>使用方法</h4>
         <ol>
@@ -970,6 +1059,7 @@
   <script src="js/study-tools.js"></script>
   <script src="js/phonics.js"></script>
   <script src="js/practice.js"></script>
+  <script src="js/transfer.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
