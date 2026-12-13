@@ -1,17 +1,18 @@
 // ==========================================
-// 🔤 英文 Phonics 讀音拆字、拼讀與砌字練習模組 (V28)
+// 🔤 英文 Phonics 讀音拆字、拼讀與砌字練習模組 (V29 - 音節 IPA 精準發音版)
 // ==========================================
-const PHONICS_CACHE_KEY = 'dictation_phonics_cache_v28';
+const PHONICS_CACHE_KEY = 'dictation_phonics_cache_v29';
 
 const PHONICS_PATTERNS = [
   // 常見字尾 / 多字母固定音組
   { p: 'tion', type: 'affix', ipa: 'ʃən', tip: '字尾讀 shun 音' },
   { p: 'sion', type: 'affix', ipa: 'ʒən', tip: '字尾讀 zhun/shun 音' },
+  { p: 'cian', type: 'affix', ipa: 'ʃən', tip: '字尾讀 shun 音' },
   { p: 'ture', type: 'affix', ipa: 'tʃər', tip: '字尾讀 cher 音' },
   { p: 'ment', type: 'affix', ipa: 'mənt', tip: '名詞字尾 -ment' },
   { p: 'ness', type: 'affix', ipa: 'nəs', tip: '名詞字尾 -ness' },
-  { p: 'ious', type: 'affix', ipa: 'əs', tip: '形容詞字尾 -ious' },
-  { p: 'eous', type: 'affix', ipa: 'əs', tip: '形容詞字尾 -eous' },
+  { p: 'ious', type: 'affix', ipa: 'iəs', tip: '形容詞字尾 -ious' },
+  { p: 'eous', type: 'affix', ipa: 'iəs', tip: '形容詞字尾 -eous' },
   { p: 'able', type: 'affix', ipa: 'əbəl', tip: '字尾 -able' },
   { p: 'ible', type: 'affix', ipa: 'əbəl', tip: '字尾 -ible' },
   { p: 'less', type: 'affix', ipa: 'ləs', tip: '字尾 -less（無）' },
@@ -21,6 +22,7 @@ const PHONICS_PATTERNS = [
   { p: 'igh', type: 'vowel', ipa: 'aɪ', tip: 'gh 不發音，讀長音 i' },
   { p: 'tch', type: 'digraph', ipa: 'tʃ', tip: '讀 ch 音（t 不發音）' },
   { p: 'dge', type: 'digraph', ipa: 'dʒ', tip: '讀 j 音' },
+  { p: 'all', type: 'vowel', ipa: 'ɔːl', tip: '組合讀 all（像 ball）' },
   { p: 'ing', type: 'affix', ipa: 'ɪŋ', tip: '字尾 -ing' },
   { p: 'ful', type: 'affix', ipa: 'fʊl', tip: '字尾 -ful' },
   { p: 'ous', type: 'affix', ipa: 'əs', tip: '字尾 -ous' },
@@ -91,7 +93,7 @@ const SINGLE_LETTER_PHONICS = {
   a: { type: 'vowel', ipa: 'æ', tip: '短元音 a（像 apple）' },
   e: { type: 'vowel', ipa: 'ɛ', tip: '短元音 e（像 egg）' },
   i: { type: 'vowel', ipa: 'ɪ', tip: '短元音 i（像 igloo）' },
-  o: { type: 'vowel', ipa: 'ɒ', tip: '短元音 o（像 octopus）' },
+  o: { type: 'vowel', ipa: 'ɑ', tip: '短元音 o（像 octopus）' },
   u: { type: 'vowel', ipa: 'ʌ', tip: '短元音 u（像 umbrella）' },
   y: { type: 'consonant', ipa: 'j', tip: '字首讀 y，字尾常讀長音 i/e' },
   b: { type: 'consonant', ipa: 'b', tip: '子音 /b/' },
@@ -116,6 +118,30 @@ const SINGLE_LETTER_PHONICS = {
   z: { type: 'consonant', ipa: 'z', tip: '震動音 /z/' }
 };
 
+// 多音節字常見字尾／音節 IPA 對照表（防止 TTS 把短音節逐個字母串讀）
+const MULTI_SYLLABLE_ENDINGS_IPA = {
+  ing: 'ɪŋ', tion: 'ʃən', sion: 'ʒən', cian: 'ʃən', ture: 'tʃər', sure: 'ʒər',
+  ment: 'mənt', ness: 'nəs', less: 'ləs', ful: 'fʊl', ous: 'əs', ious: 'iəs', eous: 'iəs',
+  able: 'əbəl', ible: 'əbəl',
+  ble: 'bəl', ple: 'pəl', tle: 'təl', dle: 'dəl', gle: 'ɡəl', kle: 'kəl', fle: 'fəl', cle: 'kəl', zle: 'zəl',
+  by: 'bi', cy: 'si', dy: 'di', fy: 'fi', gy: 'dʒi', ky: 'ki', ly: 'li', my: 'mi',
+  ny: 'ni', py: 'pi', ry: 'ri', sy: 'si', ty: 'ti', vy: 'vi', zy: 'zi',
+  chy: 'tʃi', shy: 'ʃi', thy: 'θi', phy: 'fi',
+  er: 'ər', or: 'ər', ar: 'ər', ter: 'tər', der: 'dər', ber: 'bər', ver: 'vər',
+  mer: 'mər', ner: 'nər', per: 'pər', ser: 'sər', ger: 'dʒər', cer: 'sər',
+  cher: 'tʃər', sher: 'ʃər', ther: 'ðər', ker: 'kər', ler: 'lər',
+  ed: 'ɪd', es: 'ɪz', en: 'ən', el: 'əl', al: 'əl', ic: 'ɪk', id: 'ɪd',
+  ive: 'ɪv', age: 'ɪdʒ', ist: 'ɪst', est: 'ɪst', ism: 'ɪzəm'
+};
+
+const MULTI_SYLLABLE_PREFIXES_IPA = {
+  un: 'ʌn', re: 'riː', pre: 'priː', dis: 'dɪs', mis: 'mɪs', non: 'nɑn',
+  sub: 'sʌb', super: 'suːpər', inter: 'ɪntər', over: 'oʊvər', under: 'ʌndər',
+  ex: 'ɛks', de: 'diː', be: 'biː', co: 'koʊ', con: 'kən', com: 'kəm',
+  pro: 'proʊ', per: 'pər', in: 'ɪn', im: 'ɪm', en: 'ɛn', em: 'ɛm', bi: 'baɪ', tri: 'traɪ'
+};
+
+const OPEN_VOWEL_LONG_IPA = { a: 'eɪ', e: 'iː', i: 'aɪ', o: 'oʊ', u: 'juː' };
 const MAGIC_E_LONG_IPA = { a: 'eɪ', e: 'iː', i: 'aɪ', o: 'oʊ', u: 'juː' };
 const MAGIC_E_EXCEPTIONS = new Set(['have', 'come', 'some', 'love', 'give', 'live', 'done', 'none', 'one', 'gone', 'were', 'here', 'there', 'where', 'above', 'glove', 'move', 'prove']);
 
@@ -155,7 +181,7 @@ function splitIntoSyllables(rawWord) {
   const w = rawWord.toLowerCase().replace(/[^a-z]/g, '');
   if (w.length <= 3) return [w];
 
-  const suffixes = ['tion', 'sion', 'ture', 'ment', 'ness', 'able', 'ible', 'less', 'ious', 'eous', 'ful', 'ing', 'ous', 'ly'];
+  const suffixes = ['tion', 'sion', 'cian', 'ture', 'ment', 'ness', 'able', 'ible', 'less', 'ious', 'eous', 'ful', 'ing', 'ous', 'ly'];
   const prefixes = ['inter', 'super', 'under', 'over', 'dis', 'pre', 'mis', 'un', 're'];
 
   let prefix = '';
@@ -189,7 +215,6 @@ function splitIntoSyllables(rawWord) {
 function syllabifyCore(word) {
   if (word.length <= 3) return [word];
 
-  // 偵測字尾 consonant + le（例：ap-ple, ta-ble, lit-tle）
   let cLeEnding = '';
   let stem = word;
   if (/[^aeiou]le$/.test(word) && word.length >= 4 && /[aeiouy]/.test(word.slice(0, -3))) {
@@ -198,7 +223,6 @@ function syllabifyCore(word) {
     if (stem.length <= 3) return [stem, cLeEnding];
   }
 
-  // 找出所有元音群組位置（忽略字尾不發音 e）
   const vowelGroups = [];
   const vRegex = /[aeiouy]+/g;
   let m;
@@ -221,11 +245,9 @@ function syllabifyCore(word) {
     const cEnd = vowelGroups[i + 1].start;
     const cluster = stem.slice(cStart, cEnd);
 
-    if (cluster.length === 0) {
-      splits.push(cStart);
-    } else if (cluster.length === 1) {
-      splits.push(cluster === 'x' ? cEnd : cStart);
-    } else if (cluster.length === 2) {
+    if (cluster.length === 0) splits.push(cStart);
+    else if (cluster.length === 1) splits.push(cluster === 'x' ? cEnd : cStart);
+    else if (cluster.length === 2) {
       if (cluster === 'ck') splits.push(cEnd);
       else if (inseparable.has(cluster)) splits.push(cStart);
       else splits.push(cStart + 1);
@@ -245,8 +267,68 @@ function syllabifyCore(word) {
   return parts;
 }
 
-// ===== 2. 離線 Phonics 拼讀塊分析（含 Magic E 偵測）=====
-function tokenizePhonicsChunks(rawWord) {
+// ===== 2. 音節轉 IPA（解決 Azure 把 ing / dy 讀成逐個字母的問題）=====
+function syllableToIpa(rawSyl, sylIdx = 0, totalSyllables = 1) {
+  const s = (rawSyl || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!s) return '';
+
+  const isMulti = totalSyllables > 1;
+  const isFirst = sylIdx === 0;
+  const isLast = sylIdx === totalSyllables - 1;
+
+  // 1) 多音節字尾／固定音組優先查表
+  if (isMulti && isLast && MULTI_SYLLABLE_ENDINGS_IPA[s]) {
+    return MULTI_SYLLABLE_ENDINGS_IPA[s];
+  }
+  if (isMulti && isFirst && MULTI_SYLLABLE_PREFIXES_IPA[s]) {
+    return MULTI_SYLLABLE_PREFIXES_IPA[s];
+  }
+  // 任何位置出現 ing / tion / sion / ture / ment 等都直接用標準音標
+  if (MULTI_SYLLABLE_ENDINGS_IPA[s] && s.length >= 3 && !/^[a-z]y$/.test(s)) {
+    return MULTI_SYLLABLE_ENDINGS_IPA[s];
+  }
+
+  // 2) 單一母音獨立音節（例：el-e-phant, fam-i-ly, a-bout）
+  if (s.length === 1 && isMulti) {
+    const singleV = { a: 'ə', e: 'ə', i: 'ɪ', o: 'oʊ', u: 'juː', y: 'i' };
+    if (singleV[s]) return singleV[s];
+  }
+
+  // 3) 透過 Phonics 拼讀塊組裝音標
+  const { chunks } = tokenizePhonicsChunks(s, { isMultiLast: isMulti && isLast, totalSyllables });
+
+  // 偵測開音節（以單個母音結尾，例如 ta, ma, ba, sta, go, ti）
+  const endsWithSingleVowel = (
+    s.length >= 2 &&
+    /[aeiou]$/.test(s) &&
+    !/[aeiou]{2}$/.test(s) &&
+    !(s.endsWith('e') && s.length >= 4)
+  );
+
+  let ipaParts = chunks.map((c, cIdx) => {
+    if (c.type === 'silent') return '';
+    // 軟 c / 軟 g 規則（c/g 後接 e, i, y）
+    const nextChunk = chunks[cIdx + 1];
+    if (c.text === 'c' && nextChunk && /^[eiy]/.test(nextChunk.text)) return 's';
+    if (c.text === 'g' && nextChunk && /^[eiy]/.test(nextChunk.text)) return 'dʒ';
+
+    // 開音節字尾單母音讀長音（例如 ta -> teɪ, go -> ɡoʊ, be -> biː）
+    if (endsWithSingleVowel && cIdx === chunks.length - 1 && OPEN_VOWEL_LONG_IPA[c.text]) {
+      if (c.text === 'u' && cIdx > 0 && /[lrjst]$/.test(chunks[cIdx - 1].text)) return 'uː';
+      return OPEN_VOWEL_LONG_IPA[c.text];
+    }
+
+    return c.ipa || '';
+  });
+
+  // 去除相鄰重複子音（如 hap-py、ball、less）
+  let merged = ipaParts.join('');
+  merged = merged.replace(/([pbtdkɡfvszmnlr])\1+/g, '$1');
+  return merged || s;
+}
+
+// ===== 3. 離線 Phonics 拼讀塊分析（含 Magic E 偵測）=====
+function tokenizePhonicsChunks(rawWord, opts = {}) {
   const w = rawWord.toLowerCase().replace(/[^a-z]/g, '');
   const hasMagicE = (
     w.length >= 4 &&
@@ -263,7 +345,6 @@ function tokenizePhonicsChunks(rawWord) {
     let matched = null;
     for (const pat of PHONICS_PATTERNS) {
       if (w.startsWith(pat.p, i) && i + pat.p.length <= limit) {
-        // 避免把詞首或非字尾誤判成字尾 affix
         if (pat.type === 'affix' && i + pat.p.length !== w.length) continue;
         matched = pat;
         break;
@@ -278,11 +359,17 @@ function tokenizePhonicsChunks(rawWord) {
       let ipa = info.ipa;
       let tip = info.tip;
       let type = info.type;
-      // 字尾 y 常讀長音 /iː/ 或 /aɪ/
-      if (ch === 'y' && i === w.length - 1 && w.length >= 3) {
+
+      // 處理字尾 y（單音節如 fly/sky 讀 aɪ；多音節字尾如 dy/py/ly 讀 i）
+      if (ch === 'y' && i === w.length - 1 && w.length >= 2) {
         type = 'vowel';
-        ipa = w.length <= 3 ? 'aɪ' : 'iː';
-        tip = '字尾 y 讀元音';
+        if (opts.isMultiLast) {
+          ipa = 'i';
+          tip = '多音節字尾 y 讀 /i/（像 happy）';
+        } else {
+          ipa = w.length <= 3 ? 'aɪ' : 'i';
+          tip = '字尾 y 讀元音';
+        }
       }
       chunks.push({ text: ch, type, ipa, tip });
       i += 1;
@@ -309,7 +396,8 @@ function tokenizePhonicsChunks(rawWord) {
 function buildLocalPhonicsData(word) {
   const clean = word.toLowerCase().replace(/[^a-z'-]/g, '');
   const syllables = splitIntoSyllables(clean);
-  const { chunks, hasMagicE } = tokenizePhonicsChunks(clean);
+  const syllableIpas = syllables.map((s, idx) => syllableToIpa(s, idx, syllables.length));
+  const { chunks, hasMagicE } = tokenizePhonicsChunks(clean, { isMultiLast: syllables.length > 1, totalSyllables: syllables.length });
 
   const tips = [];
   if (hasMagicE) tips.push('✨ Magic E 規則：字尾 e 唔發音，前面元音讀長音');
@@ -323,6 +411,7 @@ function buildLocalPhonicsData(word) {
     word: clean,
     ipa: '',
     syllables,
+    syllableIpas,
     chunks,
     hasMagicE,
     summaryTip: tips.slice(0, 3).join(' · ') || '點擊上方每一塊聽發音，再按「慢速拼讀」合起來讀！',
@@ -330,7 +419,7 @@ function buildLocalPhonicsData(word) {
   };
 }
 
-// ===== 3. 免費字典 API 補上官方 IPA 音標（背景載入，失敗自動靜默）=====
+// ===== 4. 免費字典 API 補上官方 IPA 音標 =====
 async function fetchOfficialIpa(word) {
   const key = word.toLowerCase();
   const cached = getPhonicsCache()[key];
@@ -349,7 +438,7 @@ async function fetchOfficialIpa(word) {
   }
 }
 
-// ===== 4. 選填：Gemini AI 精準拆解（專治不規則字）=====
+// ===== 5. 選填：Gemini AI 精準拆解（含每個音節 IPA）=====
 async function enhancePhonicsWithAI() {
   const apiKey = (typeof getActiveGeminiKey === 'function') ? getActiveGeminiKey() : '';
   if (!apiKey) {
@@ -367,12 +456,13 @@ async function enhancePhonicsWithAI() {
 {
   "ipa": "/.../",
   "syllables": ["syl1", "syl2"],
+  "syllableIpas": ["ipa_of_syl1_without_slashes", "ipa_of_syl2_without_slashes"],
   "chunks": [
     {"text": "chunk", "type": "vowel|digraph|consonant|affix|silent", "ipa": "ipa_without_slashes", "tip": "short Traditional Chinese phonics note"}
   ],
   "summaryTip": "1 concise Traditional Chinese (Hong Kong) memory/phonics tip for primary students"
 }
-Make sure concatenating chunks[].text equals "${activePhonicsWord}".`;
+Make sure syllableIpas has the exact same length as syllables, and concatenating chunks[].text equals "${activePhonicsWord}".`;
 
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -391,10 +481,15 @@ Make sure concatenating chunks[].text equals "${activePhonicsWord}".`;
     const parsed = JSON.parse(raw);
 
     if (Array.isArray(parsed.syllables) && Array.isArray(parsed.chunks) && parsed.chunks.length > 0) {
+      const sylIpas = (Array.isArray(parsed.syllableIpas) && parsed.syllableIpas.length === parsed.syllables.length)
+        ? parsed.syllableIpas.map(x => String(x || '').replace(/\//g, '').trim())
+        : parsed.syllables.map((s, i) => syllableToIpa(s, i, parsed.syllables.length));
+
       const merged = {
         word: activePhonicsWord,
         ipa: parsed.ipa || currentPhonicsData?.ipa || '',
         syllables: parsed.syllables,
+        syllableIpas: sylIpas,
         chunks: parsed.chunks,
         hasMagicE: currentPhonicsData?.hasMagicE || false,
         summaryTip: parsed.summaryTip || '',
@@ -416,7 +511,7 @@ Make sure concatenating chunks[].text equals "${activePhonicsWord}".`;
   }
 }
 
-// ===== 5. 開啟與渲染 Phonics 拆字頁 =====
+// ===== 6. 開啟與渲染 Phonics 拆字頁 =====
 function extractEnglishWords(text) {
   const matches = (text || '').match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g) || [];
   const seen = new Set();
@@ -470,6 +565,9 @@ async function selectPhonicsWord(word) {
 
   const cached = getPhonicsCache()[key];
   if (cached && cached.source === 'ai') {
+    if (!Array.isArray(cached.syllableIpas)) {
+      cached.syllableIpas = cached.syllables.map((s, i) => syllableToIpa(s, i, cached.syllables.length));
+    }
     currentPhonicsData = cached;
   } else {
     currentPhonicsData = buildLocalPhonicsData(word);
@@ -479,7 +577,6 @@ async function selectPhonicsWord(word) {
   if (phonicsViewMode === 'quiz') initPhonicsQuizState();
   renderPhonicsBody();
 
-  // 背景補上官方 IPA 音標
   if (!currentPhonicsData.ipa) {
     const ipa = await fetchOfficialIpa(key);
     if (ipa && activePhonicsWord === key) {
@@ -500,7 +597,7 @@ function renderPhonicsBody() {
   if (!currentPhonicsData) return;
 
   document.getElementById('phonicsMainWord').innerText = currentPhonicsData.word;
-  document.getElementById('phonicsIpaText').innerText = currentPhonicsData.ipa || '點擊拼讀塊聽發音';
+  document.getElementById('phonicsIpaText').innerText = currentPhonicsData.ipa || '點擊音節或拼讀塊聽發音';
 
   ['syllables', 'chunks', 'quiz'].forEach(m => {
     const el = document.getElementById('phonicsTab_' + m);
@@ -521,11 +618,12 @@ function renderPhonicsBody() {
   if (phonicsViewMode === 'syllables') {
     legend.style.display = 'none';
     const syls = currentPhonicsData.syllables;
+    const ipas = currentPhonicsData.syllableIpas || syls.map((s, i) => syllableToIpa(s, i, syls.length));
     stage.innerHTML = `<div class="phonics-tiles-wrap">${
       syls.map((s, idx) => `
-        <button class="phonics-syl-tile syl-color-${idx % 4}" onclick="playSyllableTile('${escapeXml(s)}', this)">
+        <button class="phonics-syl-tile syl-color-${idx % 4}" onclick="playSyllableTile(${idx}, this)">
           <span class="syl-text">${escapeXml(s)}</span>
-          <span class="syl-sub">音節 ${idx + 1}</span>
+          <span class="syl-sub">/${escapeXml(ipas[idx] || s)}/</span>
         </button>
       `).join('<span class="phonics-dot-sep">·</span>')
     }</div>`;
@@ -548,7 +646,7 @@ function renderPhonicsBody() {
   }
 }
 
-// ===== 6. 語音發聲（音節 / Phonics IPA / 慢速拼讀 / 逐字母串讀）=====
+// ===== 7. 語音發聲（全面套用 IPA <phoneme>，絕不誤讀成逐個字母）=====
 function pulseTile(el) {
   if (!el) return;
   el.classList.add('speaking');
@@ -562,10 +660,18 @@ function playPhonicsFullWord() {
   playCustomSsml(`<prosody rate="0.85">${escapeXml(word)}</prosody>`, `word|${word}`, word, accent);
 }
 
-function playSyllableTile(syl, el) {
+function playSyllableTile(idx, el) {
   pulseTile(el);
+  if (!currentPhonicsData) return;
+  const syl = currentPhonicsData.syllables[idx];
+  if (!syl) return;
+  const ipa = (currentPhonicsData.syllableIpas && currentPhonicsData.syllableIpas[idx])
+    || syllableToIpa(syl, idx, currentPhonicsData.syllables.length);
   const accent = getPreferredEnglishAccent();
-  playCustomSsml(`<prosody rate="0.8">${escapeXml(syl)}</prosody>`, `syl|${syl}`, syl, accent);
+  const ssml = ipa
+    ? `<prosody rate="0.82"><phoneme alphabet="ipa" ph="${escapeXml(ipa)}">${escapeXml(syl)}</phoneme></prosody>`
+    : `<prosody rate="0.82">${escapeXml(syl)}</prosody>`;
+  playCustomSsml(ssml, `syl_ipa|${syl}|${ipa}`, syl, accent);
 }
 
 function playChunkTile(idx, el) {
@@ -581,7 +687,7 @@ function playChunkTile(idx, el) {
   const ssml = c.ipa
     ? `<prosody rate="0.82"><phoneme alphabet="ipa" ph="${escapeXml(c.ipa)}">${escapeXml(c.text)}</phoneme></prosody>`
     : `<prosody rate="0.82">${escapeXml(c.text)}</prosody>`;
-  playCustomSsml(ssml, `chunk|${c.text}|${c.ipa}`, c.text, accent);
+  playCustomSsml(ssml, `chunk_ipa|${c.text}|${c.ipa}`, c.text, accent);
 }
 
 function playPhonicsBlend() {
@@ -598,13 +704,17 @@ function playPhonicsBlend() {
         : escapeXml(c.text))
       .join('<break time="380ms"/>');
   } else {
-    seqSsml = currentPhonicsData.syllables
-      .map(s => escapeXml(s))
+    const syls = currentPhonicsData.syllables;
+    const ipas = currentPhonicsData.syllableIpas || syls.map((s, i) => syllableToIpa(s, i, syls.length));
+    seqSsml = syls
+      .map((s, idx) => ipas[idx]
+        ? `<phoneme alphabet="ipa" ph="${escapeXml(ipas[idx])}">${escapeXml(s)}</phoneme>`
+        : escapeXml(s))
       .join('<break time="420ms"/>');
   }
 
   const fullSsml = `<prosody rate="0.82">${seqSsml}<break time="600ms"/>${escapeXml(word)}</prosody>`;
-  playCustomSsml(fullSsml, `blend|${phonicsViewMode}|${word}`, `${currentPhonicsData.syllables.join(', ')}, ${word}`, accent);
+  playCustomSsml(fullSsml, `blend_ipa|${phonicsViewMode}|${word}`, `${currentPhonicsData.syllables.join(', ')}, ${word}`, accent);
 }
 
 function playPhonicsSpelling() {
@@ -618,18 +728,22 @@ function playPhonicsSpelling() {
   playCustomSsml(fullSsml, `spell|${word}`, `${word.split('').join(' ')}, ${word}`, accent);
 }
 
-// ===== 7. 🧩 Phonics 砌字小練習 =====
+// ===== 8. 🧩 Phonics 砌字小練習 =====
 function initPhonicsQuizState() {
   if (!currentPhonicsData) return;
-  const rawParts = (currentPhonicsData.syllables.length >= 2)
-    ? currentPhonicsData.syllables
-    : currentPhonicsData.chunks.map(c => c.text);
+  const useSyllables = (currentPhonicsData.syllables.length >= 2);
+  const rawParts = useSyllables
+    ? currentPhonicsData.syllables.map((text, idx) => ({
+        text,
+        ipa: (currentPhonicsData.syllableIpas && currentPhonicsData.syllableIpas[idx])
+          || syllableToIpa(text, idx, currentPhonicsData.syllables.length)
+      }))
+    : currentPhonicsData.chunks.map(c => ({ text: c.text, ipa: c.ipa || '' }));
 
   quizAnswerParts = rawParts;
   quizPickedIds = [];
-  quizPoolItems = rawParts.map((text, idx) => ({ id: idx, text }));
+  quizPoolItems = rawParts.map((item, idx) => ({ id: idx, text: item.text, ipa: item.ipa }));
 
-  // 打亂選項順序
   if (quizPoolItems.length > 1) {
     const origOrder = quizPoolItems.map(x => x.text).join('|');
     for (let t = 0; t < 6; t++) {
@@ -669,16 +783,20 @@ function renderPhonicsQuizUI(stage, tipBox) {
 function pickPhonicsQuizTile(itemId) {
   const item = quizPoolItems.find(x => x.id === itemId);
   if (!item) return;
-  const expectedText = quizAnswerParts[quizPickedIds.length];
+  const expected = quizAnswerParts[quizPickedIds.length];
 
-  if (item.text === expectedText) {
+  if (item.text === expected.text) {
     quizPickedIds.push(itemId);
     renderPhonicsBody();
     if (quizPickedIds.length === quizAnswerParts.length) {
       showToast(`🎉 拼對了「${currentPhonicsData.word}」！`);
       playPhonicsFullWord();
     } else {
-      playSyllableTile(item.text, null);
+      const accent = getPreferredEnglishAccent();
+      const ssml = item.ipa
+        ? `<prosody rate="0.82"><phoneme alphabet="ipa" ph="${escapeXml(item.ipa)}">${escapeXml(item.text)}</phoneme></prosody>`
+        : `<prosody rate="0.82">${escapeXml(item.text)}</prosody>`;
+      playCustomSsml(ssml, `quiz_ipa|${item.text}|${item.ipa}`, item.text, accent);
     }
   } else {
     showToast('差少少，再聽一次試試！');
