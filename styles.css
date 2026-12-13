@@ -600,3 +600,124 @@ body[data-theme="dark"] .quiz-slot.filled { color: #4ADE80; }
 }
 .quiz-pool-chip:active { transform: scale(0.93); }
 .quiz-pool-chip.used { opacity: 0.25; cursor: default; }
+/* ==========================================
+   V30 新增樣式：中文解釋 + 易錯陷阱字 + 聽聲串字測驗
+   ========================================== */
+.pill-chip.spell-chip { background: var(--success-soft); border-color: rgba(52, 199, 89, 0.3); color: #15803D; }
+.pill-chip.meaning-chip { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); color: #047857; }
+body[data-theme="dark"] .pill-chip.spell-chip,
+body[data-theme="dark"] .pill-chip.meaning-chip { color: #4ADE80; }
+
+.mode-info-banner.trap-banner {
+  background: var(--danger-soft); border-color: rgba(255, 59, 48, 0.3); color: var(--danger);
+}
+
+/* 紅字陷阱重點 */
+.trap-char {
+  color: #E02424; font-weight: 800; background: rgba(255, 59, 48, 0.13);
+  border-bottom: 2px solid #FF3B30; border-radius: 4px; padding: 0 2px;
+}
+body[data-theme="dark"] .trap-char { color: #FF6B6B; background: rgba(255, 59, 48, 0.24); }
+.sentence-card.active .trap-char {
+  color: #D91C1C; background: rgba(255, 255, 255, 0.94); border-bottom-color: #FF3B30;
+}
+
+.trap-char-canvas {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  padding: 14px 10px; background: var(--surface-subtle); border-radius: 16px;
+  border: 1px solid var(--border); margin-bottom: 12px; max-height: 30vh; overflow-y: auto;
+}
+.trap-char-tile {
+  min-width: 38px; height: 42px; padding: 0 8px; border-radius: 10px;
+  border: 1.5px solid var(--border); background: var(--card-bg); color: var(--text);
+  font-size: 19px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.trap-char-tile.selected {
+  background: var(--danger); color: #ffffff; border-color: var(--danger);
+  box-shadow: 0 3px 10px rgba(255, 59, 48, 0.35);
+}
+.trap-space-gap { width: 14px; display: inline-block; }
+.trap-preview-box {
+  background: var(--surface-subtle); border-radius: 14px; padding: 12px;
+  margin-bottom: 14px; border: 1px solid var(--border);
+}
+
+/* 英文中文解釋與「睇中文默英文」 */
+.sentence-meaning-sub {
+  font-size: 13px; font-weight: 500; color: var(--text-muted); margin-top: 4px; line-height: 1.4;
+}
+.sentence-card.active .sentence-meaning-sub { color: rgba(255, 255, 255, 0.85); }
+
+.meaning-primary-prompt { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.45; }
+.meaning-primary-prompt.empty { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+.sentence-card.active .meaning-primary-prompt { color: #ffffff; }
+.meaning-hidden-en {
+  display: inline-block; margin-top: 6px; font-size: 12.5px; font-weight: 600;
+  color: var(--primary); background: var(--primary-soft); padding: 3px 10px; border-radius: 8px; cursor: pointer;
+}
+.meaning-hidden-en.peeking { font-size: 16px; color: var(--text); background: var(--warning-soft); }
+.sentence-card.active .meaning-hidden-en { color: #fff; background: rgba(255, 255, 255, 0.22); }
+
+.meaning-edit-row {
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
+}
+.meaning-edit-en { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 8px; word-break: break-word; }
+.meaning-idx { color: var(--primary); margin-right: 4px; }
+.meaning-edit-input { margin: 0 !important; padding: 9px 12px !important; font-size: 14px !important; }
+.phonics-meaning-text { font-size: 14px; color: var(--text-secondary); font-weight: 600; margin-top: 4px; }
+
+/* ⌨️ 聽聲串字測驗 */
+.spell-quiz-container {
+  max-width: 680px; width: 100%; margin: 0 auto; flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.spell-audio-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.spell-hint-pill {
+  background: var(--primary-soft); color: var(--primary); font-size: 15px; font-weight: 700;
+  padding: 8px 16px; border-radius: 12px; text-align: center; max-width: 100%;
+}
+.spell-hint-pill.len { background: var(--warning-soft); color: #B26800; font-family: ui-monospace, SFMono-Regular, monospace; }
+body[data-theme="dark"] .spell-hint-pill.len { color: #FFB340; }
+
+.spelling-big-input {
+  text-align: center; font-size: 22px !important; font-weight: 700;
+  padding: 16px 18px !important; border-radius: 18px !important; margin: 4px 0 !important;
+  letter-spacing: 0.03em;
+}
+.spelling-big-input.input-correct { border-color: var(--success) !important; background: var(--success-soft) !important; }
+.spelling-big-input.input-wrong { border-color: var(--danger) !important; background: var(--danger-soft) !important; }
+
+.spell-feedback-box {
+  width: 100%; border-radius: 18px; padding: 14px 16px; text-align: center;
+  border: 1.5px solid var(--border); background: var(--card-bg); box-shadow: var(--shadow-sm);
+}
+.spell-feedback-box.ok { border-color: rgba(52, 199, 89, 0.5); background: var(--success-soft); }
+.spell-feedback-box.wrong { border-color: rgba(255, 59, 48, 0.45); background: var(--card-bg); }
+.spell-fb-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.spell-fb-answer { font-size: 22px; font-weight: 800; color: #15803D; }
+body[data-theme="dark"] .spell-fb-answer { color: #4ADE80; }
+.spell-fb-meaning { font-size: 13px; color: var(--text-secondary); margin-top: 6px; font-weight: 600; }
+.spell-fb-correct-row { font-size: 15px; color: var(--text); margin-top: 8px; }
+
+.spell-diff-line {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 2px;
+  font-size: 22px; font-weight: 800; letter-spacing: 0.03em; padding: 6px 0;
+}
+.diff-ok { color: #16A34A; }
+.diff-wrong { color: #DC2626; text-decoration: line-through; background: var(--danger-soft); padding: 0 3px; border-radius: 4px; }
+.diff-miss { color: #D97706; background: var(--warning-soft); border: 1px dashed #F59E0B; padding: 0 4px; border-radius: 5px; }
+
+.spell-summary-card {
+  max-width: 520px; width: 100%; margin: auto; text-align: center;
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: 26px;
+  padding: 26px 20px; box-shadow: var(--shadow-md);
+}
+.spell-summary-score { font-size: 32px; font-weight: 800; color: var(--primary); margin: 8px 0 14px 0; }
+.spell-wrong-list { display: flex; flex-direction: column; gap: 8px; max-height: 30vh; overflow-y: auto; text-align: left; }
+.spell-wrong-chip {
+  background: var(--danger-soft); color: var(--danger); padding: 9px 12px;
+  border-radius: 12px; font-size: 14px;
+}
+.spell-wrong-chip span { color: var(--text-secondary); font-weight: 500; }
+
