@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
 
-  <title>默書小助手 V27</title>
+  <title>默書小助手 V28</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -186,7 +186,7 @@
 
     <div class="section-heading-row">
       <h3 id="contentListHeading">默書內容</h3>
-      <span id="contentListHint" style="font-size:12px; color:var(--text-muted);">輕點句子發聲 · 點 ✍️ 睇筆順</span>
+      <span id="contentListHint" style="font-size:12px; color:var(--text-muted);">輕點發聲 · ✍️筆順 · 🔤Phonics</span>
     </div>
 
     <div class="sentence-card-list" id="sentenceCardList"></div>
@@ -348,9 +348,9 @@
 
       <hr class="divider">
 
-      <label>✨ Gemini AI 視覺辨識 API Key（選填）</label>
+      <label>✨ Gemini AI API Key（選填，支援 AI 辨識與 Phonics 精準拆解）</label>
       <input type="password" id="geminiApiKey" placeholder="填入 AIza... 開頭的免費 Google AI Studio Key">
-      <p class="settings-hint">填入後相片辨識將自動升級為 AI 視覺引擎，自動忽略拼音、螢光筆、鉛筆圈與手寫筆記。</p>
+      <p class="settings-hint">填入後相片辨識將自動升級為 AI 視覺引擎（自動無視拼音、螢光筆與手寫筆記），並解鎖英文 Phonics AI 拆解。</p>
 
       <div class="row" style="margin-top: 14px;">
         <button class="btn btn-secondary" onclick="clearAudioCache(true)">清除語音快取</button>
@@ -424,8 +424,56 @@
         <button class="btn btn-success" onclick="startStrokeQuiz()">✍️ 螢幕描紅</button>
       </div>
       <div class="row">
-        <button class="btn btn-secondary btn-sm" id="btnToggleOutline" onclick="toggleStrokeOutline()">👁 隱藏底字描寫</button>
+        <button class="btn btn-secondary btn-sm" id="btnToggleOutline" onclick="toggleStrokeOutline()">👁 隱藏底字（盲寫）</button>
         <button class="btn btn-secondary btn-sm" onclick="closeStrokeModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 🔤 英文 Phonics 讀音拆字 ==================== -->
+  <div id="phonicsModal" class="modal bottom-sheet">
+    <div class="modal-box" style="text-align: center;">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin:0; font-size:18px;">🔤 Phonics 讀音拆字</h3>
+        <button class="header-btn" onclick="closePhonicsModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="phonicsWordTabs" class="phonics-word-tabs"></div>
+
+      <div class="phonics-hero-word-row">
+        <div id="phonicsMainWord" class="phonics-main-word">elephant</div>
+        <div id="phonicsIpaText" class="phonics-ipa-text"></div>
+      </div>
+
+      <div class="segmented-control" style="margin-bottom: 14px;">
+        <button class="seg-btn active" id="phonicsTab_syllables" onclick="setPhonicsViewMode('syllables')">音節拆字</button>
+        <button class="seg-btn" id="phonicsTab_chunks" onclick="setPhonicsViewMode('chunks')">Phonics 拼讀塊</button>
+        <button class="seg-btn" id="phonicsTab_quiz" onclick="setPhonicsViewMode('quiz')">🧩 砌字練習</button>
+      </div>
+
+      <div id="phonicsStage" class="phonics-stage"></div>
+
+      <div id="phonicsLegend" class="phonics-legend" style="display:none;">
+        <span class="leg-item"><i class="leg-dot vowel"></i>元音</span>
+        <span class="leg-item"><i class="leg-dot digraph"></i>子音組合</span>
+        <span class="leg-item"><i class="leg-dot affix"></i>字首/尾</span>
+        <span class="leg-item"><i class="leg-dot silent"></i>不發音</span>
+      </div>
+
+      <div id="phonicsTipBox" class="phonics-tip-box"></div>
+
+      <div class="row" style="margin-bottom: 8px;">
+        <button class="btn btn-primary btn-sm" onclick="playPhonicsFullWord()">🔊 讀原字</button>
+        <button class="btn btn-success btn-sm" onclick="playPhonicsBlend()">🔗 慢速拼讀</button>
+        <button class="btn btn-soft-primary btn-sm" onclick="playPhonicsSpelling()">🔠 逐字母讀</button>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" id="btnAiPhonics" style="display:none;" onclick="enhancePhonicsWithAI()">✨ AI 精準拆解</button>
+        <button class="btn btn-secondary btn-sm" onclick="closePhonicsModal()">關閉</button>
       </div>
     </div>
   </div>
@@ -780,6 +828,7 @@
   <script src="js/audio.js"></script>
   <script src="js/ocr.js"></script>
   <script src="js/study-tools.js"></script>
+  <script src="js/phonics.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
