@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
 
-  <title>默書小助手 V26</title>
+  <title>默書小助手 V27</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,12 +21,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
 
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
   <audio id="globalAudio" playsinline style="display:none;"></audio>
+  <canvas id="celebrationCanvas"></canvas>
   <div id="toastContainer"></div>
 
   <!-- ==================== 1. 首頁 ==================== -->
@@ -39,15 +41,31 @@
       </button>
     </div>
 
+    <!-- 溫習打卡統計卡 -->
+    <div class="streak-card" id="streakBanner">
+      <div class="streak-top-row">
+        <div class="streak-main-info">
+          <span class="streak-flame">🔥</span>
+          <div>
+            <div class="streak-title" id="streakCountText">連續溫習 0 天</div>
+            <div class="streak-sub" id="streakSubText">完成一次默書即可今日打卡</div>
+          </div>
+        </div>
+        <span class="streak-status-pill" id="streakTodayBadge">今日未打卡</span>
+      </div>
+      <div class="streak-dots-row" id="streakDotsRow"></div>
+    </div>
+
     <div class="home-hero-controls">
       <div class="search-box">
         <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" id="searchInput" placeholder="搜尋默書標題或詞語..." oninput="renderList()">
       </div>
-      <div class="segmented-control">
+      <div class="segmented-control four-cols">
         <button class="seg-btn active" id="filterAll" onclick="setHomeFilter('all')">全部</button>
         <button class="seg-btn" id="filterZh" onclick="setHomeFilter('zh')">中文</button>
         <button class="seg-btn" id="filterEn" onclick="setHomeFilter('en')">英文</button>
+        <button class="seg-btn" id="filterArchived" onclick="setHomeFilter('archived')">已封存</button>
       </div>
     </div>
 
@@ -78,6 +96,10 @@
           <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
           <span>分享默書 (QR)</span>
         </div>
+        <div class="dropdown-item" id="archiveMenuItem" onclick="toggleArchiveCurrentDictation()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+          <span id="archiveMenuLabel">封存默書</span>
+        </div>
         <div class="dropdown-item" style="color: var(--danger);" onclick="deleteCurrentDictation()">
           <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
           <span>刪除默書</span>
@@ -85,7 +107,7 @@
       </div>
     </div>
 
-    <!-- 功能藥丸列：溫習範圍 / 亂序 / 專注模式 / 核對批改 / 歷史錯字 / 隱藏文字 / 楷體 -->
+    <!-- 功能藥丸列 -->
     <div class="detail-toolbar-pills">
       <div class="pill-chip primary-chip" onclick="checkAndOpenSentenceSelection()">
         <span>溫習範圍</span>
@@ -100,6 +122,10 @@
         <span>🎯 專注模式</span>
       </div>
 
+      <div class="pill-chip" id="displayModeBtn" onclick="cycleTextDisplayMode()">
+        <span id="displayModeLabel">👁 全顯示</span>
+      </div>
+
       <div class="pill-chip" id="gradeModeBtn" onclick="toggleGradingMode()">
         <span>📝 核對批改</span>
       </div>
@@ -109,13 +135,22 @@
         <span class="pill-badge danger-badge" id="historyMistakesCount">0</span>
       </div>
 
-      <div class="pill-chip" id="hideTextBtn" onclick="toggleHideText()">
-        <span id="hideTextLabel">👁 隱藏文字</span>
+      <div class="pill-chip" id="pronounceModeBtn" onclick="togglePronounceEditMode()">
+        <span>🗣️ 發音修正</span>
       </div>
 
       <div class="pill-chip" id="kaiToggleBtn" onclick="toggleKaiFont()">
         <span>楷體</span>
       </div>
+    </div>
+
+    <!-- 多音字發音修正模式橫幅 -->
+    <div id="pronounceBanner" class="mode-info-banner" style="display:none;">
+      <div>
+        <strong>🗣️ 多音字發音修正模式</strong>
+        <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">點選下方任何一句，設定隱藏發音替代字（畫面照顯示原字）</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="togglePronounceEditMode()">完成</button>
     </div>
 
     <!-- 核對批改模式橫幅 -->
@@ -151,7 +186,7 @@
 
     <div class="section-heading-row">
       <h3 id="contentListHeading">默書內容</h3>
-      <span id="contentListHint" style="font-size:12px; color:var(--text-muted);">輕點句子即可發聲</span>
+      <span id="contentListHint" style="font-size:12px; color:var(--text-muted);">輕點句子發聲 · 點 ✍️ 睇筆順</span>
     </div>
 
     <div class="sentence-card-list" id="sentenceCardList"></div>
@@ -332,8 +367,8 @@
         <div id="focusProgressSub" class="focus-sub">第 1 / 10 項</div>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <button class="btn btn-secondary btn-sm" onclick="focusPrev()" title="上一句">⏮ 上一句</button>
-        <button class="btn btn-secondary btn-sm" onclick="focusReplay(true)" title="逐字慢讀">🐌 慢讀</button>
+        <button class="btn btn-secondary btn-sm" onclick="focusPrev()">⏮ 上一句</button>
+        <button class="btn btn-secondary btn-sm" onclick="focusReplay(true)">🐌 慢讀</button>
         <button class="btn btn-secondary btn-sm" onclick="closeFocusMode(false)">✕ 退出</button>
       </div>
     </div>
@@ -362,6 +397,90 @@
         <span class="focus-giant-text" id="focusNextText">下一句</span>
         <span class="focus-giant-hint" id="focusNextHint">Enter / → 鍵</span>
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ✍️ 中文字筆順動畫＋螢幕描紅 ==================== -->
+  <div id="strokeModal" class="modal bottom-sheet">
+    <div class="modal-box" style="text-align: center;">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin:0; font-size:18px;">✍️ 筆順動畫與描紅</h3>
+        <button class="header-btn" onclick="closeStrokeModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="strokeCharTabs" class="stroke-char-tabs"></div>
+
+      <div class="hanzi-grid-box">
+        <div id="hanziWriterTarget"></div>
+      </div>
+
+      <div id="strokeFeedback" class="stroke-feedback">點選上方中文字，開始睇筆順或直接用手寫練字</div>
+
+      <div class="row" style="margin-bottom: 8px;">
+        <button class="btn btn-primary" onclick="animateStrokeChar()">▶️ 播放筆順</button>
+        <button class="btn btn-success" onclick="startStrokeQuiz()">✍️ 螢幕描紅</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" id="btnToggleOutline" onclick="toggleStrokeOutline()">👁 隱藏底字描寫</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeStrokeModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 🗣️ 多音字發音修正 ==================== -->
+  <div id="pronounceModal" class="modal bottom-sheet">
+    <div class="modal-box">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="margin:0; font-size:18px;">🗣️ 多音字發音修正</h3>
+        <button class="header-btn" onclick="closePronounceModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <label style="margin-top:0;">畫面顯示原句（默書答案不會改變）</label>
+      <div id="pronounceOriginalText" class="pronounce-orig-box"></div>
+
+      <label>發音替代字（只供語音引擎朗讀，例如：長大 ➔ 掌大）</label>
+      <input type="text" id="pronounceReplacementInput" placeholder="留空代表還原使用原本文字朗讀...">
+
+      <div class="row" style="margin-bottom: 10px;">
+        <button class="btn btn-soft-primary" onclick="testPronounceOverride()">🔊 試聽修正讀音</button>
+        <button class="btn btn-secondary" onclick="clearPronounceOverrideInput()">還原預設</button>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="savePronounceOverride()">💾 儲存發音修正</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 🎉 完成默書慶祝與打卡 ==================== -->
+  <div id="celebrationModal" class="modal" style="z-index: 1300;">
+    <div class="modal-box celebration-box">
+      <div class="celeb-trophy">🏆</div>
+      <h2 style="margin:0 0 6px 0; font-size:22px;">默書完成！</h2>
+      <p id="celebSubtitle" style="margin:0 0 18px 0; font-size:14px; color:var(--text-secondary);">今日溫習打卡成功，繼續保持！</p>
+
+      <div class="celeb-stats-grid">
+        <div class="celeb-stat-tile">
+          <div class="celeb-stat-val" id="celebWordsCount">0</div>
+          <div class="celeb-stat-label">今次默寫句數</div>
+        </div>
+        <div class="celeb-stat-tile fire">
+          <div class="celeb-stat-val" id="celebStreakCount">1 天</div>
+          <div class="celeb-stat-label">連續溫習打卡</div>
+        </div>
+        <div class="celeb-stat-tile score" id="celebScoreBox" style="display:none;">
+          <div class="celeb-stat-val" id="celebScoreVal">100%</div>
+          <div class="celeb-stat-label">批改得分</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 18px;">
+        <button class="btn btn-soft-primary" id="celebGradeBtn" onclick="celebrationGoToGrading()">📝 去核對批改</button>
+        <button class="btn btn-primary" onclick="closeCelebrationModal()">太棒了！</button>
+      </div>
     </div>
   </div>
 
@@ -657,9 +776,10 @@
     </div>
   </div>
 
-  <!-- 模組化載入（順序：語音引擎 -> OCR/QR/分段 -> 主控邏輯） -->
+  <!-- 模組化載入順序 -->
   <script src="js/audio.js"></script>
   <script src="js/ocr.js"></script>
+  <script src="js/study-tools.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
