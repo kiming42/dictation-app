@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dictation-app-v26';
+const CACHE_NAME = 'dictation-app-v27';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,10 +6,10 @@ const CORE_ASSETS = [
   './manifest.json',
   './js/audio.js',
   './js/ocr.js',
+  './js/study-tools.js',
   './js/app.js'
 ];
 
-// 安裝 Service Worker 並預先快取核心檔案
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
@@ -18,7 +18,6 @@ self.addEventListener('install', (e) => {
   );
 });
 
-// 啟用時自動清除舊版本快取 (例如 v17)
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
@@ -29,8 +28,6 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// 網路優先 (Network-First)：有網時永遠拎最新版本，離線時自動讀快取
-// 只攔截同網域 GET 請求，絕不干擾 Azure TTS / OCR / Gemini / Firebase API
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   if (!e.request.url.startsWith(self.location.origin)) return;
