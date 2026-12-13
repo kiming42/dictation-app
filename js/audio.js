@@ -448,3 +448,55 @@ async function runAutoPlayLoop() {
     }
   }
 }
+
+// 🔤 供英文 Phonics 模組播放自訂 SSML（支援 IPA <phoneme> 與逐字母串讀）
+async function playCustomSsml(innerSsml, cacheKeySuffix, fallbackPlainText, forceAccent = null) {
+  unlockAudioEngine();
+  stopAudio();
+  const reqId = playRequestId;
+  const opts = getCurrentTtsOptions(false);
+  const accent = forceAccent || opts.accent;
+  const voice = (voiceMap[accent] || voiceMap['en-US'])[opts.gender];
+  const apiKey = getSecureAzureKey();
+
+  if (!apiKey || apiKey.includes('請在這裡貼上')) {
+    speakWithBrowserFallback(fallbackPlainText, { ...opts, accent }, reqId, () => {});
+    return;
+  }
+
+  const cacheKey = `custom|${accent}|${opts.gender}|${cacheKeySuffix}`;
+  if (audioCache.has(cacheKey)) {
+    const cachedUrl = audioCache.get(cacheKey);
+    if (reqId === playRequestId) {
+      globalAudio.src = cachedUrl;
+      globalAudio.play().catch(() => {});
+    }
+    return;
+  }
+
+  const ssml = `<speak version='1.0' xml:lang='${accent}'><voice name='${voice}'>${innerSsml}</voice></speak>`;
+  try {
+    const res = await fetch(`https://${AZURE_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: 'POST',
+      headers: {
+        'Ocp-Apim-Subscription-Key': apiKey,
+        'Content-Type': 'application/ssml+xml',
+        'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3'
+      },
+      body: ssml
+    });
+    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    setAudioCache(cacheKey, url);
+    if (reqId === playRequestId) {
+      globalAudio.src = url;
+      globalAudio.play().catch(() => {});
+    }
+  } catch (err) {
+    if (reqId === playRequestId) {
+      speakWithBrowserFallback(fallbackPlainText, { ...opts, accent }, reqId, () => {});
+    }
+  }
+}
+
