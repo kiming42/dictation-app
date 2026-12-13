@@ -875,3 +875,9 @@ function saveDictation() {
   showToast('✅ 已儲存默書');
   openDetailScreen(id ? parseInt(id) : dictations[0].id);
 }
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
