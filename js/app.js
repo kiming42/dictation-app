@@ -1,5 +1,5 @@
 // ==========================================
-// 📱 主應用程式模組 (V27)
+// 📱 主應用程式模組 (V28)
 // ==========================================
 const PLAY_SETTINGS_STORAGE_KEY = 'dictation_play_settings_v26';
 const UI_PREFS_STORAGE_KEY = 'dictation_ui_prefs_v25';
@@ -358,7 +358,7 @@ function renderList() {
   });
 }
 
-// ===== 默書詳情、三段遮蓋、亂序、多音字與批改 =====
+// ===== 默書詳情、三段遮蓋、亂序、多音字、筆順、Phonics 與批改 =====
 function openDetailScreen(id) {
   currentDictation = dictations.find(d => String(d.id) === String(id));
   if (!currentDictation) { showToast('⚠️ 找不到這份默書紀錄'); return; }
@@ -428,7 +428,7 @@ function updateDetailUI(scrollActiveIntoView = false) {
     : (isPronounceEditMode ? '點選句子設定發音' : (isShuffleMode ? '默書內容（🔀 亂序中）' : '默書內容'));
   document.getElementById('contentListHint').innerText = isGradingMode
     ? '點 ✓ 正確 · 點 ✗ 錯字'
-    : (textDisplayMode === 'hint' ? '輕點字面可偷睇 2 秒' : '輕點發聲 · 點 ✍️ 睇筆順');
+    : (textDisplayMode === 'hint' ? '輕點字面可偷睇 2 秒' : '輕點發聲 · ✍️筆順 · 🔤Phonics');
 
   const voiceSelect = document.getElementById('voiceAccent');
   const accentText = voiceSelect.options[voiceSelect.selectedIndex]?.text.split(' ')[0] || '預設';
@@ -452,6 +452,7 @@ function updateDetailUI(scrollActiveIntoView = false) {
     const isHistMistake = mistakeSet.has(sText);
     const hasCustomPronounce = Boolean(pMap[sText]);
     const hasChinese = /[\u4e00-\u9fff]/.test(sText);
+    const hasEnglish = /[A-Za-z]{2,}/.test(sText);
 
     const extraClass = isGradingMode
       ? (grade === 'correct' ? 'grade-ok' : (grade === 'wrong' ? 'grade-wrong' : ''))
@@ -492,9 +493,12 @@ function updateDetailUI(scrollActiveIntoView = false) {
       const strokeBtn = (hasChinese && textDisplayMode === 'show')
         ? `<button class="mini-audio-btn" onclick="event.stopPropagation(); openStrokeModal(getSentences(currentDictation.content)[${realIdx}])" title="查筆順與描紅">✍️</button>`
         : '';
+      const phonicsBtn = (hasEnglish && textDisplayMode === 'show')
+        ? `<button class="mini-audio-btn" onclick="event.stopPropagation(); openPhonicsModal(getSentences(currentDictation.content)[${realIdx}])" title="Phonics 讀音拆字">🔤</button>`
+        : '';
       rightControls = `
         <div class="sentence-card-actions">
-          ${peekBtn}${strokeBtn}
+          ${peekBtn}${strokeBtn}${phonicsBtn}
           <button class="mini-audio-btn" onclick="event.stopPropagation(); selectSentenceToPlaySlowly(${activePos})" title="逐字慢讀">🐌</button>
           <button class="mini-audio-btn" onclick="event.stopPropagation(); selectSentenceToPlay(${activePos})" title="正常朗讀">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
