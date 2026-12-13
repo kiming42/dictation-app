@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dictation-app-v27';
+const CACHE_NAME = 'dictation-app-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './js/audio.js',
   './js/ocr.js',
   './js/study-tools.js',
+  './js/phonics.js',
   './js/app.js'
 ];
 
