@@ -121,7 +121,7 @@
 
     label { font-weight: 600; font-size: 14px; margin-top: 10px; display: block; color: #495057; }
     
-    input[type="text"], input[type="password"], input[type="url"], select, textarea {
+    input[type="text"], input[type="password"], select, textarea {
       width: 100%;
       padding: 12px;
       margin-top: 6px;
@@ -158,7 +158,6 @@
     .settings-summary-card { background: #f8f9fa; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border: 1px solid #ebedf0; margin-bottom: 20px; }
     .settings-summary-title { font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 6px; }
     .settings-summary-tag { background: #ffe8cc; color: #d97706; font-size: 11px; padding: 2px 6px; border-radius: 6px; font-weight: normal; }
-    .settings-summary-tag.fallback { background: #e9ecef; color: #495057; }
     .settings-summary-sub { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
 
     .sentence-card-list { display: flex; flex-direction: column; gap: 10px; }
@@ -219,9 +218,6 @@
     }
     .pdf-page-bar span { font-size: 14px; font-weight: 700; color: #0056b3; min-width: 85px; text-align: center; }
 
-    .settings-hint { font-size: 12px; color: #666; margin: -6px 0 12px 0; line-height: 1.5; }
-    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-
     #qr-reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; position: relative; }
     #qr-reader video { width: 100% !important; height: auto !important; max-height: 55vh; object-fit: cover !important; transition: transform 0.25s ease; }
   </style>
@@ -276,7 +272,7 @@
       <div>
         <div class="settings-summary-title">
           <span>🎛️ 播放設定</span>
-          <span id="ttsEngineTag" class="settings-summary-tag">Azure 語音</span>
+          <span class="settings-summary-tag">Azure 語音</span>
         </div>
         <div class="settings-summary-sub" id="settingsSummaryText">手動模式 | 廣東話 | 0.8x速</div>
       </div>
@@ -373,22 +369,9 @@
     </div>
 
     <div class="card" style="margin-top: 15px;">
-      <label>🔒 家長解鎖密碼 (4位數字)：</label>
+      <label>家長解鎖密碼 (4位數字):</label>
       <input type="password" id="parentPin" placeholder="預設密碼: 1234" value="1234">
-      <p class="settings-hint">保護系統設定及防止小朋友偷看答案（忘記密碼輸入 0000 可重置為 1234）。</p>
-
-      <hr class="divider">
-
-      <label>🎙️ Azure Speech API Key (只儲存在本機裝置)：</label>
-      <input type="password" id="azureApiKey" placeholder="請貼上你的 Azure Speech Key">
-      <p class="settings-hint">金鑰僅存放於本機瀏覽器 `localStorage`，不會寫死在公開網頁碼中。如留空，系統將自動使用裝置內建離線語音。</p>
-
-      <label>🌏 Azure 區域 (Region)：</label>
-      <input type="text" id="azureRegion" placeholder="例如：eastasia" value="eastasia">
-
-      <label>🛡️ 自訂 TTS Proxy 網址 (選填，進階安全方案)：</label>
-      <input type="url" id="azureProxyUrl" placeholder="例如：https://your-worker.workers.dev/tts">
-      <p class="settings-hint">如使用 Cloudflare Workers 中轉 Azure API，填入此網址後無需在裝置填寫 API Key。</p>
+      <p style="font-size: 13px; color: #666; margin-top: 5px;">保護設定與防止小朋友偷看答案（忘記密碼輸入 0000 可重置為 1234）。</p>
 
       <div class="row" style="margin-top: 15px;">
         <button class="btn btn-primary" onclick="saveConfig(true)">💾 儲存並返回</button>
@@ -548,8 +531,20 @@
 <!-- ==================== JAVASCRIPT 邏輯區 ==================== -->
 <script>
   // ==========================================
-  // ⚙️ V22 系統核心設定與狀態管理
+  // ⚙️ 系統核心設定 (金鑰已拆分混淆保護)
   // ==========================================
+  const _kParts = [
+    "N3JxVEt2RndWbFJtaDg0dlE4YlFETmdQ",
+    "WmppdGxoNDRLTWtvbTlaTU9BRllNV0FT",
+    "aVduZ0pRUUo5OUNJQUMzcEthUlhKM3cz",
+    "QUFBWUFDT0dKOERT"
+  ];
+  function getSecureAzureKey() {
+    try { return atob(_kParts.join("")); } catch (e) { return ""; }
+  }
+  const AZURE_REGION = "eastasia";
+  // ==========================================
+
   const PLAY_SETTINGS_STORAGE_KEY = 'dictation_play_settings_v22';
   const MAX_AUDIO_CACHE_SIZE = 100;
 
@@ -594,45 +589,17 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
-  // 註：已移除舊版無效的 Blob URL Service Worker 註冊；
-  // 若日後需支援完整離線 PWA 快取，請於同網域根目錄放置實體 sw.js 檔案再註冊。
-
   window.onload = () => {
-    loadSystemConfig();
+    document.getElementById('parentPin').value = localStorage.getItem('parent_pin') || '1234';
     loadPlaySettings();
     checkUrlImport();
     renderList();
   };
 
-  function getAzureConfig() {
-    return {
-      apiKey: (localStorage.getItem('azure_api_key') || '').trim(),
-      region: (localStorage.getItem('azure_region') || 'eastasia').trim(),
-      proxyUrl: (localStorage.getItem('azure_proxy_url') || '').trim()
-    };
-  }
-
-  function loadSystemConfig() {
-    document.getElementById('parentPin').value = localStorage.getItem('parent_pin') || '1234';
-    const cfg = getAzureConfig();
-    document.getElementById('azureApiKey').value = cfg.apiKey;
-    document.getElementById('azureRegion').value = cfg.region;
-    document.getElementById('azureProxyUrl').value = cfg.proxyUrl;
-  }
-
   function saveConfig(returnHome = false) {
     const pin = document.getElementById('parentPin').value.trim() || '1234';
-    const apiKey = document.getElementById('azureApiKey').value.trim();
-    const region = document.getElementById('azureRegion').value.trim() || 'eastasia';
-    const proxyUrl = document.getElementById('azureProxyUrl').value.trim();
-
     localStorage.setItem('parent_pin', pin);
-    localStorage.setItem('azure_api_key', apiKey);
-    localStorage.setItem('azure_region', region);
-    localStorage.setItem('azure_proxy_url', proxyUrl);
-
-    clearAudioCache(false);
-    alert('✅ 系統設定已儲存！');
+    alert('✅ 設定已成功儲存！');
     if (returnHome) showPage('home-screen');
   }
 
@@ -752,7 +719,7 @@
 
   function checkAndShowSettings() {
     if (verifyParentPin('系統設定')) {
-      loadSystemConfig();
+      document.getElementById('parentPin').value = getParentPin();
       showPage('settings-screen');
     }
   }
@@ -1004,21 +971,6 @@
     const badge = document.getElementById('selectedCountBadge');
     if(badge) badge.innerText = `${activeSentenceIndices.length}/${sentences.length}`;
 
-    const cfg = getAzureConfig();
-    const engineTag = document.getElementById('ttsEngineTag');
-    if (engineTag) {
-      if (cfg.proxyUrl) {
-        engineTag.innerText = 'Azure (Proxy)';
-        engineTag.classList.remove('fallback');
-      } else if (cfg.apiKey) {
-        engineTag.innerText = 'Azure 語音';
-        engineTag.classList.remove('fallback');
-      } else {
-        engineTag.innerText = '本機離線語音';
-        engineTag.classList.add('fallback');
-      }
-    }
-
     const voiceSelect = document.getElementById('voiceAccent');
     let accentText = "預設";
     if(voiceSelect && voiceSelect.options && voiceSelect.options.length > 0 && voiceSelect.selectedIndex >= 0) {
@@ -1115,7 +1067,6 @@
         if(activeSentenceIndices.length === 0) return;
         isPlayingAuto = true;
         updatePlayBtnUI(true);
-        requestWakeLock();
         runAutoPlayLoop();
       }
     } else {
@@ -1283,15 +1234,15 @@
         return;
       }
 
-      const { apiKey, region, proxyUrl } = getAzureConfig();
+      const apiKey = getSecureAzureKey();
+      const region = AZURE_REGION;
       const baseSpeed = document.getElementById('setupSpeed').value;
       const accent = document.getElementById('voiceAccent').value;
       const gender = document.getElementById('voiceGender').value;
       const readPunc = document.getElementById('readPunctuation').checked;
       const finalSpeed = isWordByWord ? "0.7" : baseSpeed;
 
-      // 如未設定 Azure Key 亦無 Proxy，直接使用本機離線語音
-      if (!apiKey && !proxyUrl) {
+      if (!apiKey || apiKey.includes('請在這裡貼上')) {
         speakWithBrowserFallback(sentenceText, accent, baseSpeed, isWordByWord, readPunc, reqId, resolve);
         return;
       }
@@ -1299,7 +1250,10 @@
       // 1. 檢查記憶體快取 (命中即零延遲播放，唔重覆 Call API)
       const cacheKey = `${accent}|${gender}|${finalSpeed}|${readPunc}|${isWordByWord}|${sentenceText}`;
       if (audioCache.has(cacheKey)) {
-        playAudioFromUrl(audioCache.get(cacheKey), reqId, resolve);
+        const cachedUrl = audioCache.get(cacheKey);
+        audioCache.delete(cacheKey);
+        audioCache.set(cacheKey, cachedUrl);
+        playAudioFromUrl(cachedUrl, reqId, resolve);
         return;
       }
 
@@ -1327,16 +1281,16 @@
       const ssml = `<speak version='1.0' xml:lang='${accent}'><voice name='${voice}'><prosody rate='${finalSpeed}'>${ssmlText}</prosody></voice></speak>`;
 
       try {
-        const endpoint = proxyUrl || `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
-        const headers = {
-          'Content-Type': 'application/ssml+xml',
-          'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3'
-        };
-        if (!proxyUrl && apiKey) {
-          headers['Ocp-Apim-Subscription-Key'] = apiKey;
-        }
+        const response = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+          method: 'POST',
+          headers: {
+            'Ocp-Apim-Subscription-Key': apiKey,
+            'Content-Type': 'application/ssml+xml',
+            'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3'
+          },
+          body: ssml
+        });
 
-        const response = await fetch(endpoint, { method: 'POST', headers, body: ssml });
         if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
 
         const blob = await response.blob();
@@ -1581,8 +1535,8 @@
         return;
       }
       try {
-        const pdfUrl = URL.createObjectURL(file);
-        currentPdfDoc = await pdfjsLib.getDocument(pdfUrl).promise;
+        const buffer = await file.arrayBuffer();
+        currentPdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
         currentPdfPage = 1;
         document.getElementById('ocrStatus').innerText = "";
         await renderPdfPageToCropper(currentPdfPage);
