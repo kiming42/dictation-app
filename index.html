@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
 
-  <title>默書小助手 V31</title>
+  <title>默書小助手 V33</title>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="默書助手">
-  <meta name="theme-color" content="#F5F6FA">
+  <meta name="theme-color" content="#F3F5FA">
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3364/3364024.png">
   <link rel="manifest" href="manifest.json">
 
@@ -135,6 +135,10 @@
 
       <div class="pill-chip focus-chip" onclick="openFocusMode()">
         <span>🎯 專注模式</span>
+      </div>
+
+      <div class="pill-chip guide-chip" id="wordGuideBtn" style="display:none;" onclick="openGuidesModal()">
+        <span>💡 記字攻略</span>
       </div>
 
       <div class="pill-chip spell-chip" id="spellingTestBtn" style="display:none;" onclick="openSpellingTest()">
@@ -338,8 +342,8 @@
         <button class="btn btn-soft-primary btn-sm" onclick="openSegmentEditor()">✂️ 智能分段與拆分</button>
       </div>
 
-      <label>默書內容（每行代表一段或一個詞語）</label>
-      <textarea id="editContent" placeholder="請在此輸入、貼上或拍照匯入默書內容..."></textarea>
+      <label>默書內容（每行一段；英文可用 *word* 包住重點生字）</label>
+      <textarea id="editContent" placeholder="請在此輸入、貼上或拍照匯入默書內容...&#10;英文例：I like *chocolate* and *family*."></textarea>
       <p id="ocrStatus" style="color: var(--primary); font-weight: 600; font-size: 13px; margin: 0;"></p>
     </div>
 
@@ -363,15 +367,15 @@
       <label style="margin-top:0;">外觀主題</label>
       <div class="theme-selector">
         <div class="theme-card-btn" id="themeBtnLight" onclick="applyTheme('light', true)">
-          <span class="theme-dot" style="background:#F5F6FA;"></span>
+          <span class="theme-dot" style="background:#F3F5FA;"></span>
           <span>極簡純白</span>
         </div>
         <div class="theme-card-btn" id="themeBtnWarm" onclick="applyTheme('warm', true)">
-          <span class="theme-dot" style="background:#F7F3EA;"></span>
+          <span class="theme-dot" style="background:#F6F1E7;"></span>
           <span>護眼米白</span>
         </div>
         <div class="theme-card-btn" id="themeBtnDark" onclick="applyTheme('dark', true)">
-          <span class="theme-dot" style="background:#1C1C1E;"></span>
+          <span class="theme-dot" style="background:#1C1C20;"></span>
           <span>夜間深色</span>
         </div>
       </div>
@@ -386,7 +390,7 @@
 
       <label>✨ Gemini AI API Key（選填）</label>
       <input type="password" id="geminiApiKey" placeholder="填入 AIza... 開頭的免費 Google AI Studio Key">
-      <p class="settings-hint">填入後自動升級：課本 AI 精準辨識、Phonics AI 拆解、以及更地道的香港繁體中文解釋翻譯。</p>
+      <p class="settings-hint">選填：不填亦可透過「📋 複製生字問 AI ＋ 📥 貼上攻略」免費享用完整趣味記字攻略。</p>
 
       <div class="row" style="margin-top: 14px;">
         <button class="btn btn-secondary" onclick="clearAudioCache(true)">清除語音快取</button>
@@ -453,7 +457,6 @@
       <div id="spellProgressFill" class="focus-progress-fill"></div>
     </div>
 
-    <!-- 作答畫面 -->
     <div id="spellQuizBox" class="spell-quiz-container">
       <div class="spell-audio-bar">
         <button class="btn btn-primary" onclick="playSpellingAudio(false)">🔊 聽讀音</button>
@@ -486,7 +489,6 @@
       </div>
     </div>
 
-    <!-- 測驗完成成績單 -->
     <div id="spellSummaryBox" class="spell-summary-card" style="display:none;">
       <div style="font-size:48px; margin-bottom:8px;">🎉</div>
       <h2 style="margin:0 0 4px 0;">串字測驗完成！</h2>
@@ -495,6 +497,92 @@
       <div class="row" style="margin-top: 16px;">
         <button class="btn btn-danger" id="btnSpellRetryWrong" onclick="retryWrongSpellingItems()">🎯 只重測錯字</button>
         <button class="btn btn-primary" onclick="closeSpellingTest()">完成返回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 💡 英文記字攻略卡專區 ==================== -->
+  <div id="guideModal" class="modal bottom-sheet">
+    <div class="modal-box" style="max-width: 600px; height: 90vh; display: flex; flex-direction: column; padding: 0; overflow: hidden;">
+      <div style="padding: 16px 18px 12px 18px; border-bottom: 1px solid var(--border); background: var(--card-solid);">
+        <div class="sheet-grabber"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 style="margin:0; font-size:18px;">💡 記字攻略</h3>
+          <button class="header-btn" onclick="closeGuidesModal()">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- 快捷加一句（支援 *word*） -->
+        <div class="guide-quick-add-row">
+          <input type="text" id="guideQuickAddInput" placeholder="加一句...用 *word* 包住生字">
+          <button class="btn btn-primary btn-sm" onclick="quickAddStarredSentence()">+ 加</button>
+        </div>
+
+        <!-- 篩選與 AI 攻略匯入列 -->
+        <div class="guide-toolbar-row">
+          <div class="segmented-control" style="grid-template-columns: 1fr 1fr; flex:1; max-width: 240px;">
+            <button class="seg-btn active" id="guideFilterAll" onclick="setGuideFilterMode('all')">全部生字</button>
+            <button class="seg-btn" id="guideFilterUnknown" onclick="setGuideFilterMode('unknown')">未識</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-soft-primary btn-sm" onclick="copyWordsPromptForAI()">📋 複製問 AI</button>
+            <button class="btn btn-secondary btn-sm" onclick="openPasteGuideModal()">📥 貼上攻略</button>
+            <button class="btn btn-primary btn-sm" id="btnAiGenerateGuides" style="display:none;" onclick="generateAllGuidesWithGemini()">✨ AI 整攻略</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="guideCardsContainer" style="flex:1; overflow-y:auto; padding:14px 16px; background:var(--bg);"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ✏️ 編輯單張記字攻略 ==================== -->
+  <div id="editGuideModal" class="modal bottom-sheet" style="z-index: 1050;">
+    <div class="modal-box" style="max-width: 500px;">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 id="editGuideWordTitle" style="margin:0; font-size:17px;">✏️ 編輯攻略</h3>
+        <button class="header-btn" onclick="closeEditGuideModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <label style="margin-top:0;">音節拆法（如 choc-o-late）</label>
+      <input type="text" id="egSyllables" placeholder="choc-o-late">
+      <label>意思</label>
+      <input type="text" id="egMeaning" placeholder="朱古力，好甜好好食。">
+      <label>拆解</label>
+      <input type="text" id="egBreakdown" placeholder="choc + o + late，尾 e 唔讀音。">
+      <label>聯想記法（廣東話趣味口訣）</label>
+      <input type="text" id="egMnemonic" placeholder="例如：先飲 choco 奶，再 late 遲到。">
+      <label>小心位（正面提醒，唔好寫錯字拼法）</label>
+      <input type="text" id="egWatchOut" placeholder="中間係 o，尾 e 唔好漏。">
+      <label>例句</label>
+      <input type="text" id="egExample" placeholder="I like chocolate.（我鍾意食朱古力。）">
+      <div class="row" style="margin-top: 8px;">
+        <button class="btn btn-secondary" onclick="closeEditGuideModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveSingleGuideEdit()">💾 儲存攻略</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 📥 貼上 AI 批次攻略 JSON ==================== -->
+  <div id="pasteGuideModal" class="modal bottom-sheet" style="z-index: 1060;">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="sheet-grabber"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h3 style="margin:0; font-size:17px;">📥 貼上 AI 記字攻略</h3>
+        <button class="header-btn" onclick="closePasteGuideModal()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="settings-hint" style="margin: 0 0 10px 0;">
+        免申請 API Key 玩法：先按「📋 複製問 AI」貼畀 Gemini 產生 JSON，再將回覆成段貼落下面即一次過匯入晒全部攻略！
+      </p>
+      <textarea id="pasteGuideTextarea" style="height: 180px;" placeholder='貼上 JSON，例如：[{"word":"chocolate","meaning":"朱古力",...}]'></textarea>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="closePasteGuideModal()">取消</button>
+        <button class="btn btn-primary" onclick="importPastedGuideJson()">✅ 立即匯入攻略</button>
       </div>
     </div>
   </div>
@@ -515,7 +603,6 @@
         <button class="seg-btn" id="transferTabRecv" onclick="switchTransferTab('receive')">📥 輸入 6 位碼接收</button>
       </div>
 
-      <!-- 傳送端面板 -->
       <div id="transferSendPanel">
         <div id="transferScopeSummary" class="transfer-scope-summary">準備傳送...</div>
 
@@ -537,7 +624,6 @@
         </div>
       </div>
 
-      <!-- 接收端面板 -->
       <div id="transferReceivePanel" style="display:none;">
         <p style="font-size:13px; color:var(--text-muted); margin: 0 0 10px 0;">輸入另一部手機／iPad 畫面顯示的 6 位數字碼：</p>
 
@@ -1060,6 +1146,7 @@
   <script src="js/phonics.js"></script>
   <script src="js/practice.js"></script>
   <script src="js/transfer.js"></script>
+  <script src="js/guides.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
