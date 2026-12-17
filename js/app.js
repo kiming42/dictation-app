@@ -1,5 +1,5 @@
 // ==========================================
-// 📱 主應用程式模組 (V30)
+// 📱 主應用程式模組 (V33)
 // ==========================================
 const PLAY_SETTINGS_STORAGE_KEY = 'dictation_play_settings_v26';
 const UI_PREFS_STORAGE_KEY = 'dictation_ui_prefs_v25';
@@ -25,7 +25,6 @@ let currentPinBuffer = '';
 let confirmResolve = null;
 let promptResolve = null;
 
-// 相容舊版 ocr.js 中的 isTextHidden 參照
 Object.defineProperty(window, 'isTextHidden', {
   get: () => textDisplayMode === 'hide',
   configurable: true
@@ -123,7 +122,7 @@ function saveUiPrefs(partial) {
 function applyTheme(theme, save = false) {
   document.body.setAttribute('data-theme', theme);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'dark' ? '#000000' : (theme === 'warm' ? '#F7F3EA' : '#F5F6FA');
+  if (meta) meta.content = theme === 'dark' ? '#08090D' : (theme === 'warm' ? '#F6F1E7' : '#F3F5FA');
   ['Light', 'Warm', 'Dark'].forEach(t => {
     const el = document.getElementById('themeBtn' + t);
     if (el) el.classList.toggle('active', t.toLowerCase() === theme);
@@ -247,7 +246,7 @@ async function checkUrlImport() {
     if (parts.length >= 3) {
       const ok = await showConfirm('收到分享默書', `「${parts[0]}」\n\n是否要匯入到你的清單中？`, '立即匯入');
       if (ok) {
-        dictations.unshift({ id: Date.now(), title: parts[0], lang: parts[1], content: parts.slice(2).join('|||'), mistakes: [], archived: false, pronunciationMap: {}, meaningMap: {}, trapMap: {} });
+        dictations.unshift({ id: Date.now(), title: parts[0], lang: parts[1], content: parts.slice(2).join('|||'), mistakes: [], archived: false, pronunciationMap: {}, meaningMap: {}, trapMap: {}, guideMap: {}, guideMastered: [] });
         persistDictations();
         showToast('✅ 成功匯入默書');
         renderList();
@@ -305,7 +304,10 @@ function getHistoricalMistakeIndices(dic) {
   if (!dic || !Array.isArray(dic.mistakes) || dic.mistakes.length === 0) return [];
   const mistakeSet = new Set(dic.mistakes);
   const indices = [];
-  getSentences(dic.content).forEach((s, i) => { if (mistakeSet.has(s)) indices.push(i); });
+  getSentences(dic.content).forEach((s, i) => {
+    const clean = (typeof stripStarMarkup === 'function') ? stripStarMarkup(s) : s;
+    if (mistakeSet.has(s) || mistakeSet.has(clean)) indices.push(i);
+  });
   return indices;
 }
 
@@ -407,7 +409,8 @@ function updateDetailUI(scrollActiveIntoView = false) {
   document.getElementById('trapModeBtn').classList.toggle('active-chip', isTrapEditMode);
   document.getElementById('archiveMenuLabel').innerText = currentDictation.archived ? '取消封存' : '封存默書';
 
-  // 英文專屬按鈕：串字測驗 & 中文解釋
+  // 英文專屬按鈕：記字攻略、串字測驗、中文解釋
+  document.getElementById('wordGuideBtn').style.display = isEnglishDoc ? 'inline-flex' : 'none';
   document.getElementById('spellingTestBtn').style.display = isEnglishDoc ? 'inline-flex' : 'none';
   document.getElementById('meaningManageBtn').style.display = isEnglishDoc ? 'inline-flex' : 'none';
 
@@ -446,7 +449,7 @@ function updateDetailUI(scrollActiveIntoView = false) {
     : (isTrapEditMode ? '點選句子標記紅字重點' : (isPronounceEditMode ? '點選句子設定發音' : (isShuffleMode ? '默書內容（🔀 亂序中）' : '默書內容')));
   document.getElementById('contentListHint').innerText = isGradingMode
     ? '點 ✓ 正確 · 點 ✗ 錯字'
-    : (textDisplayMode === 'hint' ? '輕點字面可偷睇 2 秒' : (textDisplayMode === 'meaning' ? '睇中文默寫英文 · 點 👁 偷睇' : '輕點發聲 · ✍️筆順 · 🔤Phonics'));
+    : (textDisplayMode === 'hint' ? '輕點字面可偷睇 2 秒' : (textDisplayMode === 'meaning' ? '睇中文默寫英文 · 點 👁 偷睇' : '輕點黃字睇攻略 · ✍️筆順 · 🔤Phonics'));
 
   const voiceSelect = document.getElementById('voiceAccent');
   const accentText = voiceSelect.options[voiceSelect.selectedIndex]?.text.split(' ')[0] || '預設';
@@ -464,13 +467,14 @@ function updateDetailUI(scrollActiveIntoView = false) {
   activeSentenceIndices.forEach((realIdx, activePos) => {
     const sText = sentences[realIdx];
     if (sText === undefined) return;
+    const cleanText = (typeof stripStarMarkup === 'function') ? stripStarMarkup(sText) : sText;
 
     const isActive = (!isGradingMode && !isPronounceEditMode && !isTrapEditMode && activePos === currentPlayingIndex);
     const grade = gradingResults[realIdx];
-    const isHistMistake = mistakeSet.has(sText);
-    const hasCustomPronounce = Boolean(pMap[sText]);
-    const hasChinese = /[\u4e00-\u9fff]/.test(sText);
-    const hasEnglish = /[A-Za-z]{2,}/.test(sText);
+    const isHistMistake = mistakeSet.has(sText) || mistakeSet.has(cleanText);
+    const customPronVal = pMap[sText] || pMap[cleanText];
+    const hasChinese = /[\u4e00-\u9fff]/.test(cleanText);
+    const hasEnglish = /[A-Za-z]{2,}/.test(cleanText);
     const meaning = getSentenceMeaning(sText);
 
     const extraClass = isGradingMode
@@ -482,7 +486,7 @@ function updateDetailUI(scrollActiveIntoView = false) {
     let textClickAttr = '';
 
     if (textDisplayMode === 'hide' && !isGradingMode && !isPronounceEditMode && !isTrapEditMode) {
-      textInnerHtml = escapeXml(sText);
+      textInnerHtml = escapeXml(cleanText);
       textClass += ' blur-text';
     } else if (textDisplayMode === 'meaning' && !isGradingMode && !isPronounceEditMode && !isTrapEditMode) {
       const zhLine = meaning
@@ -491,13 +495,16 @@ function updateDetailUI(scrollActiveIntoView = false) {
       textInnerHtml = `${zhLine}<div class="meaning-hidden-en" id="meaning-en-slot-${activePos}" onclick="event.stopPropagation(); peekMeaningModeEnglish(${activePos}, ${realIdx})">點擊 👁 偷睇英文 (2秒)</div>`;
     } else if (textDisplayMode === 'hint' && !isGradingMode && !isPronounceEditMode && !isTrapEditMode) {
       const meaningSub = meaning ? `<div class="sentence-meaning-sub">${escapeXml(meaning)}</div>` : '';
-      textInnerHtml = `<span id="sentence-text-${activePos}">${buildHintMaskedHtml(sText, realIdx)}</span>${meaningSub}`;
+      textInnerHtml = `<span id="sentence-text-${activePos}">${buildHintMaskedHtml(cleanText, realIdx)}</span>${meaningSub}`;
       textClickAttr = `onclick="event.stopPropagation(); peekSentenceHint(${activePos}, ${realIdx})" title="點此偷睇 2 秒"`;
     } else {
       const mistakeTag = isHistMistake ? '<span class="mistake-dot-tag">曾錯</span>' : '';
-      const pronTag = hasCustomPronounce ? `<span class="pronounce-dot-tag" onclick="event.stopPropagation(); openPronounceModal(${realIdx})">🗣️ 讀「${escapeXml(pMap[sText])}」</span>` : '';
+      const pronTag = customPronVal ? `<span class="pronounce-dot-tag" onclick="event.stopPropagation(); openPronounceModal(${realIdx})">🗣️ 讀「${escapeXml(customPronVal)}」</span>` : '';
       const meaningSub = meaning ? `<div class="sentence-meaning-sub">${escapeXml(meaning)}</div>` : '';
-      textInnerHtml = `${renderTextWithTraps(sText)}${mistakeTag}${pronTag}${meaningSub}`;
+      const mainHtml = (typeof renderSentenceWithStarsAndTraps === 'function')
+        ? renderSentenceWithStarsAndTraps(sText)
+        : renderTextWithTraps(cleanText);
+      textInnerHtml = `${mainHtml}${mistakeTag}${pronTag}${meaningSub}`;
     }
 
     let rightControls = '';
@@ -508,7 +515,7 @@ function updateDetailUI(scrollActiveIntoView = false) {
           <button class="grade-btn wrong ${grade === 'wrong' ? 'selected' : ''}" onclick="event.stopPropagation(); markSentenceGrade(${realIdx}, 'wrong')">✗</button>
         </div>`;
     } else if (isTrapEditMode) {
-      const trapCount = getSentenceTrapIndices(sText).length;
+      const trapCount = getSentenceTrapIndices(cleanText).length;
       rightControls = `<button class="btn ${trapCount > 0 ? 'btn-danger' : 'btn-soft-primary'} btn-sm" onclick="event.stopPropagation(); openTrapModal(${realIdx})">${trapCount > 0 ? `🖍️ 已標(${trapCount})` : '🖍️ 標記'}</button>`;
     } else if (isPronounceEditMode) {
       rightControls = `<button class="btn btn-soft-primary btn-sm" onclick="event.stopPropagation(); openPronounceModal(${realIdx})">🗣️ 修正</button>`;
@@ -555,7 +562,7 @@ function handleSentenceCardClick(activePos, realIdx) {
   selectSentenceToPlay(activePos);
 }
 
-// 🌫️ 四段遮蓋循環：全顯示 -> 半遮蓋 -> (如有中文解釋) 睇中文默英文 -> 全隱藏 -> 家長解鎖
+// 🌫️ 四段遮蓋循環
 async function cycleTextDisplayMode() {
   clearAllPeekTimers();
   if (textDisplayMode === 'show') {
@@ -699,12 +706,14 @@ function finishGrading(retryWrongOnly = false) {
   activeSentenceIndices.forEach(realIdx => {
     const txt = sentences[realIdx];
     if (!txt) return;
+    const clean = (typeof stripStarMarkup === 'function') ? stripStarMarkup(txt) : txt;
     if (gradingResults[realIdx] === 'wrong') {
       wrongIndices.push(realIdx);
-      mistakeSet.add(txt);
+      mistakeSet.add(clean);
     } else if (gradingResults[realIdx] === 'correct') {
       correctCount++;
       mistakeSet.delete(txt);
+      mistakeSet.delete(clean);
     }
   });
 
@@ -933,10 +942,11 @@ function renderSelectionList() {
   container.innerHTML = '';
   sentences.forEach((sText, idx) => {
     const checked = tempSelectedIndices.includes(idx);
+    const clean = (typeof stripStarMarkup === 'function') ? stripStarMarkup(sText) : sText;
     container.innerHTML += `
       <div class="select-item-card" onclick="toggleSelectSentence(${idx})">
         <div class="select-num-badge">${idx + 1}</div>
-        <div style="flex:1; font-size:16px; white-space:pre-wrap; word-break:break-word; line-height:1.5; color:var(--text);">${escapeXml(sText)}</div>
+        <div style="flex:1; font-size:16px; white-space:pre-wrap; word-break:break-word; line-height:1.5; color:var(--text);">${escapeXml(clean)}</div>
         <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleSelectSentence(${idx});">
       </div>`;
   });
@@ -1005,7 +1015,7 @@ function saveDictation() {
       dictations[index] = { ...dictations[index], id: parseInt(id), title, lang, content };
     }
   } else {
-    dictations.unshift({ id: Date.now(), title, lang, content, mistakes: [], archived: false, pronunciationMap: {}, meaningMap: {}, trapMap: {} });
+    dictations.unshift({ id: Date.now(), title, lang, content, mistakes: [], archived: false, pronunciationMap: {}, meaningMap: {}, trapMap: {}, guideMap: {}, guideMastered: [] });
   }
 
   persistDictations();
