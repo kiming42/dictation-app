@@ -1,5 +1,5 @@
 // ==========================================
-// 📡 PeerJS 6 位數字碼點對點即時直傳模組 (V31)
+// 📡 PeerJS 6 位數字碼點對點即時直傳模組 (V33 完整版 - 含記字攻略同步)
 // ==========================================
 const PEER_ID_PREFIX = 'hk-dic-p2p-v31-';
 const PEER_ICE_CONFIG = {
@@ -42,7 +42,8 @@ function sanitizeDictationForTransfer(d) {
     content: String(d.content || '').trim(),
     meaningMap: d.meaningMap || {},
     trapMap: d.trapMap || {},
-    pronunciationMap: d.pronunciationMap || {}
+    pronunciationMap: d.pronunciationMap || {},
+    guideMap: d.guideMap || {}
   };
 }
 
@@ -118,10 +119,10 @@ function updateTransferSendMetaUI() {
   if (transferScope === 'single' && currentDictation) {
     archiveRow.style.display = 'none';
     const sentenceCount = getSentences(currentDictation.content).length;
-    scopeBox.innerHTML = `正在傳送單份默書：<strong>「${escapeXml(currentDictation.title)}」</strong>（共 ${sentenceCount} 項）`;
+    scopeBox.innerHTML = `正在傳送單份默書：<strong>「${escapeXml(currentDictation.title)}」</strong>（共 ${sentenceCount} 項，含記字攻略）`;
   } else {
     archiveRow.style.display = 'flex';
-    scopeBox.innerHTML = `準備打包傳送：<strong>共 ${transferItemsToSend.length} 份默書</strong>（含中文解釋、陷阱字與發音修正）`;
+    scopeBox.innerHTML = `準備打包傳送：<strong>共 ${transferItemsToSend.length} 份默書</strong>（含中文解釋、陷阱字、發音修正與記字攻略）`;
   }
 }
 
@@ -194,11 +195,10 @@ function startPeerSender(isRetry = false) {
       setSendStatus('🔗 已配對！正在傳送默書資料...', 'ready');
 
       conn.on('open', () => {
-        // 每次送出前重新讀取最新項目（確保剔選包含封存後即時生效）
         const items = buildTransferPayloadItems();
         conn.send({
           type: 'dictation-bundle',
-          version: 31,
+          version: 33,
           scope: transferScope,
           items
         });
@@ -225,7 +225,7 @@ function startPeerSender(isRetry = false) {
       conn.on('error', () => {
         if (!transferCompleted && activeTransferPeer === peer) {
           activeTransferConn = null;
-          setSendStatus('❌ 傳送中途發生錯誤，請按「重新產生數字碼」再試。', 'error');
+          setSendStatus('❌ 傳送中途發生錯誤，請按「重抽數字碼」再試。', 'error');
         }
       });
     });
@@ -369,6 +369,7 @@ function importTransferredDictations(items) {
     const incomingMeaning = item.meaningMap || {};
     const incomingTrap = item.trapMap || {};
     const incomingPron = item.pronunciationMap || {};
+    const incomingGuide = item.guideMap || {};
 
     const existingIndex = dictations.findIndex(d => (d.title || '').trim() === cleanTitle);
 
@@ -384,13 +385,17 @@ function importTransferredDictations(items) {
           archived: false,
           meaningMap: { ...(existing.meaningMap || {}), ...incomingMeaning },
           trapMap: { ...(existing.trapMap || {}), ...incomingTrap },
-          pronunciationMap: { ...(existing.pronunciationMap || {}), ...incomingPron }
+          pronunciationMap: { ...(existing.pronunciationMap || {}), ...incomingPron },
+          guideMap: { ...(existing.guideMap || {}), ...incomingGuide }
         };
-        if (sameContent && Object.keys(incomingMeaning).length === 0 && Object.keys(incomingTrap).length === 0 && Object.keys(incomingPron).length === 0) {
-          skipped++;
-        } else {
-          updated++;
-        }
+        const hasExtraData =
+          Object.keys(incomingMeaning).length > 0 ||
+          Object.keys(incomingTrap).length > 0 ||
+          Object.keys(incomingPron).length > 0 ||
+          Object.keys(incomingGuide).length > 0;
+
+        if (sameContent && !hasExtraData) skipped++;
+        else updated++;
         return;
       }
     }
@@ -404,7 +409,9 @@ function importTransferredDictations(items) {
       archived: false,
       meaningMap: incomingMeaning,
       trapMap: incomingTrap,
-      pronunciationMap: incomingPron
+      pronunciationMap: incomingPron,
+      guideMap: incomingGuide,
+      guideMastered: []
     });
     added++;
   });
