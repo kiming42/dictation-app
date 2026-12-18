@@ -1,17 +1,19 @@
 // ==========================================
-// 📡 PeerJS 6 位數字碼點對點即時直傳模組 (V33 完整版 - 含記字攻略同步)
+// 📡 PeerJS 6 位數字碼點對點即時直傳模組 (V34 穩定握手＋診斷版)
 // ==========================================
 const PEER_ID_PREFIX = 'hk-dic-p2p-v31-';
 const PEER_ICE_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
   ]
 };
 
 let activeTransferPeer = null;
 let activeTransferConn = null;
 let transferRecvTimeout = null;
+let transferReadyInterval = null;
 let transferMode = 'send';       // 'send' | 'receive'
 let transferScope = 'batch';     // 'single' | 'batch'
 let transferItemsToSend = [];
@@ -22,6 +24,10 @@ function cleanupTransferPeer() {
   if (transferRecvTimeout) {
     clearTimeout(transferRecvTimeout);
     transferRecvTimeout = null;
+  }
+  if (transferReadyInterval) {
+    clearInterval(transferReadyInterval);
+    transferReadyInterval = null;
   }
   if (activeTransferConn) {
     try { activeTransferConn.close(); } catch (e) {}
@@ -148,6 +154,21 @@ function setRecvStatus(msg, state = '') {
   el.innerText = msg;
 }
 
+function attachIceMonitor(conn, onFailed) {
+  const bind = () => {
+    const pc = conn?.peerConnection;
+    if (!pc) return;
+    pc.oniceconnectionstatechange = () => {
+      const st = pc.iceConnectionState;
+      if ((st === 'failed' || st === 'disconnected') && !transferCompleted) {
+        onFailed(st);
+      }
+    };
+  };
+  bind();
+  setTimeout(bind, 300);
+}
+
 // ===== 📤 傳送端邏輯 =====
 function startPeerSender(isRetry = false) {
   cleanupTransferPeer();
@@ -186,44 +207,74 @@ function startPeerSender(isRetry = false) {
     });
 
     peer.on('connection', (conn) => {
-      if (activeTransferPeer !== peer || transferCompleted || activeTransferConn) {
+      if (activeTransferPeer !== peer || transferCompleted) {
         try { conn.close(); } catch (e) {}
         return;
       }
 
+      // 若之前有卡住未完成的舊連線，清掉並接受新重試
+      if (activeTransferConn && activeTransferConn !== conn) {
+        try { activeTransferConn.close(); } catch (e) {}
+      }
       activeTransferConn = conn;
-      setSendStatus('🔗 已配對！正在傳送默書資料...', 'ready');
+      let bundleSent = false;
 
-      conn.on('open', () => {
+      setSendStatus('🤝 已搵到接收裝置，正在打通點對點通道...', 'ready');
+
+      const sendBundleNow = () => {
+        if (transferCompleted || activeTransferConn !== conn) return;
         const items = buildTransferPayloadItems();
-        conn.send({
-          type: 'dictation-bundle',
-          version: 33,
-          scope: transferScope,
-          items
-        });
+        setSendStatus(`📦 通道已打通，正在傳送 ${items.length} 份默書...`, 'ready');
+        try {
+          conn.send({
+            type: 'dictation-bundle',
+            version: 34,
+            scope: transferScope,
+            items
+          });
+          bundleSent = true;
+        } catch (err) {
+          setSendStatus('❌ 傳送資料失敗，請按「重抽數字碼」再試。', 'error');
+        }
+      };
+
+      attachIceMonitor(conn, () => {
+        if (activeTransferConn === conn && !transferCompleted) {
+          setSendStatus('⚠️ 點對點通道被網路阻擋（常見於公司防火牆或 4G/5G），請改連同一 Wi-Fi 再試。', 'warn');
+        }
       });
 
+      if (conn.open) {
+        setTimeout(() => { if (!bundleSent) sendBundleNow(); }, 250);
+      } else {
+        conn.on('open', () => {
+          setTimeout(() => { if (!bundleSent) sendBundleNow(); }, 250);
+        });
+      }
+
       conn.on('data', (msg) => {
-        if (msg && msg.type === 'ack') {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ready') {
+          sendBundleNow();
+        } else if (msg.type === 'ack') {
           transferCompleted = true;
           const count = msg.receivedCount || transferItemsToSend.length;
           codeDisplay.innerText = '已完成';
           setSendStatus(`✅ 對方已成功接收 ${count} 份默書！此一次性數字碼已自動失效。`, 'success');
           showToast(`✅ 成功直傳 ${count} 份默書`);
-          setTimeout(() => cleanupTransferPeer(), 400);
+          setTimeout(() => cleanupTransferPeer(), 500);
         }
       });
 
       conn.on('close', () => {
-        if (!transferCompleted && activeTransferPeer === peer) {
+        if (!transferCompleted && activeTransferConn === conn) {
           activeTransferConn = null;
-          setSendStatus('⚠️ 連線中斷，對方尚未確認收齊，可再試一次或重抽數字碼。', 'warn');
+          setSendStatus('⚠️ 對方已中斷連線，可維持此畫面讓對方重試，或按「重抽數字碼」。', 'warn');
         }
       });
 
       conn.on('error', () => {
-        if (!transferCompleted && activeTransferPeer === peer) {
+        if (!transferCompleted && activeTransferConn === conn) {
           activeTransferConn = null;
           setSendStatus('❌ 傳送中途發生錯誤，請按「重抽數字碼」再試。', 'error');
         }
@@ -271,7 +322,7 @@ function startPeerReceive() {
   const connectBtn = document.getElementById('btnTransferConnect');
   input.disabled = true;
   connectBtn.disabled = true;
-  setRecvStatus(`⏳ 正在搜尋並連線至 ${formatSixDigitCode(code)}...`);
+  setRecvStatus(`⏳ 正在搜尋並打通 ${formatSixDigitCode(code)} 的點對點通道...`);
 
   const resetReceiverControls = () => {
     input.disabled = false;
@@ -286,30 +337,53 @@ function startPeerReceive() {
       if (!transferCompleted && activeTransferPeer === peer) {
         cleanupTransferPeer();
         resetReceiverControls();
-        setRecvStatus('⚠️ 連線逾時：請確認對方仍開住「傳送畫面」，並檢查數字碼是否輸入正確。', 'warn');
+        setRecvStatus('⚠️ 通道建立逾時：請確認兩部機連到同一個 Wi-Fi（公司防火牆或部分 4G/5G 會阻擋點對點直傳）。', 'warn');
       }
-    }, 15000);
+    }, 20000);
 
     peer.on('open', () => {
       if (activeTransferPeer !== peer) return;
-      const conn = peer.connect(PEER_ID_PREFIX + code, { reliable: true });
+      // 使用 JSON 序列化，避免跨裝置 BinaryPack 解析中文字卡死
+      const conn = peer.connect(PEER_ID_PREFIX + code, { serialization: 'json' });
       activeTransferConn = conn;
 
-      conn.on('open', () => {
-        setRecvStatus('🔗 已連上對方裝置，正在接收默書...', 'ready');
+      attachIceMonitor(conn, () => {
+        if (!transferCompleted && activeTransferPeer === peer) {
+          cleanupTransferPeer();
+          resetReceiverControls();
+          setRecvStatus('⚠️ 連線被防火牆或流動網路阻擋，請兩部機連到同一個 Wi-Fi 再試。', 'warn');
+        }
       });
+
+      const sendReadyHandshake = () => {
+        if (transferCompleted || activeTransferConn !== conn) return;
+        setRecvStatus('🔗 通道已打通，正在向對方領取默書...', 'ready');
+        try { conn.send({ type: 'ready' }); } catch (e) {}
+
+        let tries = 0;
+        transferReadyInterval = setInterval(() => {
+          tries++;
+          if (transferCompleted || activeTransferConn !== conn || tries >= 4) {
+            clearInterval(transferReadyInterval);
+            transferReadyInterval = null;
+            return;
+          }
+          try { conn.send({ type: 'ready' }); } catch (e) {}
+        }, 1500);
+      };
+
+      if (conn.open) sendReadyHandshake();
+      else conn.on('open', sendReadyHandshake);
 
       conn.on('data', (payload) => {
         if (!payload || payload.type !== 'dictation-bundle' || !Array.isArray(payload.items)) {
           return;
         }
         transferCompleted = true;
-        if (transferRecvTimeout) {
-          clearTimeout(transferRecvTimeout);
-          transferRecvTimeout = null;
-        }
+        if (transferRecvTimeout) { clearTimeout(transferRecvTimeout); transferRecvTimeout = null; }
+        if (transferReadyInterval) { clearInterval(transferReadyInterval); transferReadyInterval = null; }
 
-        // 先回覆對方已收到，再寫入本機
+        // 回覆對方確認已收齊
         try { conn.send({ type: 'ack', receivedCount: payload.items.length }); } catch (e) {}
 
         const summary = importTransferredDictations(payload.items);
@@ -318,7 +392,7 @@ function startPeerReceive() {
         resetReceiverControls();
         input.value = '';
 
-        setTimeout(() => cleanupTransferPeer(), 500);
+        setTimeout(() => cleanupTransferPeer(), 900);
       });
 
       conn.on('error', () => {
@@ -333,7 +407,7 @@ function startPeerReceive() {
         if (!transferCompleted && activeTransferPeer === peer) {
           cleanupTransferPeer();
           resetReceiverControls();
-          setRecvStatus('⚠️ 對方已關閉傳送視窗，接收未完成。', 'warn');
+          setRecvStatus('⚠️ 連線已中斷，未收到資料，請按「連線並接收」重試。', 'warn');
         }
       });
     });
@@ -361,7 +435,6 @@ function importTransferredDictations(items) {
   let updated = 0;
   let skipped = 0;
 
-  // 反轉順序處理，令清單排列順序與傳送端一致
   [...items].reverse().forEach((item, idx) => {
     if (!item || !item.title || !item.content) return;
     const cleanTitle = String(item.title).trim();
@@ -431,7 +504,6 @@ function importTransferredDictations(items) {
   };
 }
 
-// 支援在接收輸入框直接按 Enter 連線
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && document.activeElement?.id === 'transferCodeInput') {
     e.preventDefault();
